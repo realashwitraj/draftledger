@@ -261,17 +261,20 @@ export function TotemHome({
     if (!el) return;
     let counted = false;
     const sync = (vis: boolean) => {
-      setInView(vis);
-      if (vis !== counted) {
-        counted = vis;
-        totem.set({ homes: Math.max(0, totem.get().homes + (vis ? 1 : -1)) });
+      const visible = vis && el.getBoundingClientRect().width > 0;
+      setInView(visible);
+      if (visible !== counted) {
+        counted = visible;
+        totem.set({ homes: Math.max(0, totem.get().homes + (visible ? 1 : -1)) });
       }
     };
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+    if (r.width > 0 && r.bottom > -200 && r.top < window.innerHeight + 280) {
       sync(true);
     }
-    const io = new IntersectionObserver(([e]) => sync(e.isIntersecting));
+    const io = new IntersectionObserver(([e]) => sync(e.isIntersecting), {
+      rootMargin: "200px 0px 280px 0px",
+    });
     io.observe(el);
     let introLeap = 0;
     let introOpen = 0;
