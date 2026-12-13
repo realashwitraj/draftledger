@@ -69,7 +69,7 @@ function TotemFigure({ tint }: { tint: string }) {
   );
 }
 
-const INTRO_KEY = "draftledger-totem-intro-v2";
+let introPlayedThisVisit = false;
 const INTRO_SHOW_MS = 14000;
 const INTRO =
   "Hi, I'm Tally, DraftLedger's guide. I check that every line you post has a source behind it. I'll share a tip now and then; click me any time.";
@@ -280,33 +280,29 @@ export function TotemHome({
     let introOpen = 0;
     let initialHop = 0;
     let closeTimer = 0;
+    let listeningScroll = false;
 
-    let wantsIntro = false;
-    if (introduce) {
-      try {
-        const s = totem.get();
-        wantsIntro = !s.dnd && !s.open && !sessionStorage.getItem(INTRO_KEY);
-      } catch {
-        wantsIntro = false;
-      }
-    }
+    const scheduleIntro = () => {
+      if (introPlayedThisVisit || introLeap || introOpen) return;
+      const s = totem.get();
+      if (s.dnd || s.open || document.hidden || window.scrollY > 160) return;
+      const cur = rootRef.current;
+      if (!cur) return;
+      const rect = cur.getBoundingClientRect();
+      if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
 
-    if (wantsIntro) {
       introLeap = window.setTimeout(() => {
-        const s = totem.get();
-        const cur = rootRef.current;
-        if (!cur || s.dnd || s.open || document.hidden || window.scrollY > 160) return;
-        const rect = cur.getBoundingClientRect();
-        if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
+        introLeap = 0;
+        const sNow = totem.get();
+        const curEl = rootRef.current;
+        if (!curEl || introPlayedThisVisit || sNow.dnd || sNow.open || document.hidden || window.scrollY > 160) return;
+        const rNow = curEl.getBoundingClientRect();
+        if (rNow.top >= window.innerHeight || rNow.bottom <= 0) return;
         play("leap");
         introOpen = window.setTimeout(() => {
-          const sNow = totem.get();
-          if (sNow.dnd || sNow.open || document.hidden || window.scrollY > 160) return;
-          try {
-            if (sessionStorage.getItem(INTRO_KEY)) return;
-          } catch {
-            return;
-          }
+          introOpen = 0;
+          const sOpen = totem.get();
+          if (introPlayedThisVisit || sOpen.dnd || sOpen.open || document.hidden || window.scrollY > 160) return;
           totem.set({ open: true, intro: true, tip: -1 });
           afterLayout(() => {
             if (!totem.get().intro) return;
@@ -314,17 +310,38 @@ export function TotemHome({
               totem.set({ open: false, intro: false });
               return;
             }
-            try {
-              sessionStorage.setItem(INTRO_KEY, "1");
-            } catch {}
+            introPlayedThisVisit = true;
           });
           closeTimer = window.setTimeout(() => {
             const s2 = totem.get();
             if (!s2.intro || document.querySelector(".tt:hover, .tt:focus-within")) return;
             totem.set({ open: false, intro: false });
           }, INTRO_SHOW_MS);
-        }, 420);
-      }, 550);
+        }, 380);
+      }, 480);
+    };
+
+    const onScrollForIntro = () => {
+      if (!introduce || introPlayedThisVisit) return;
+      if (window.scrollY <= 160) {
+        if (listeningScroll) {
+          listeningScroll = false;
+          window.removeEventListener("scroll", onScrollForIntro);
+        }
+        scheduleIntro();
+      }
+    };
+
+    if (introduce) {
+      totem.loadDnd();
+      if (!totem.get().dnd && !introPlayedThisVisit) {
+        if (window.scrollY <= 160) {
+          scheduleIntro();
+        } else {
+          listeningScroll = true;
+          window.addEventListener("scroll", onScrollForIntro, { passive: true });
+        }
+      }
     } else {
       initialHop = window.setTimeout(() => {
         const s = totem.get();
@@ -337,6 +354,7 @@ export function TotemHome({
       window.clearTimeout(introOpen);
       window.clearTimeout(initialHop);
       window.clearTimeout(closeTimer);
+      if (listeningScroll) window.removeEventListener("scroll", onScrollForIntro);
       io.disconnect();
       if (counted) totem.set({ homes: Math.max(0, totem.get().homes - 1) });
     };
