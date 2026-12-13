@@ -70,7 +70,6 @@ function TotemFigure({ tint }: { tint: string }) {
 }
 
 const INTRO_KEY = "draftledger-totem-intro";
-const INTRO_AFTER_MS = 2100; // just after the hero totem has peeked out
 const INTRO_SHOW_MS = 14000;
 const INTRO =
   "Hi, I'm Tally, DraftLedger's guide. I check that every line you post has a source behind it. I'll share a tip now and then; click me any time.";
@@ -272,43 +271,65 @@ export function TotemHome({
     }
     const io = new IntersectionObserver(([e]) => sync(e.isIntersecting));
     io.observe(el);
-    const initialHop = window.setTimeout(() => {
-      const s = totem.get();
-      if (!s.open && !s.dnd && !document.hidden) play("hop");
-    }, 950);
+    let introLeap = 0;
+    let introOpen = 0;
+    let initialHop = 0;
+    let closeTimer = 0;
+
+    let wantsIntro = false;
+    if (introduce) {
+      try {
+        const s = totem.get();
+        wantsIntro = !s.dnd && !s.open && !sessionStorage.getItem(INTRO_KEY);
+      } catch {
+        wantsIntro = false;
+      }
+    }
+
+    if (wantsIntro) {
+      introLeap = window.setTimeout(() => {
+        const s = totem.get();
+        const cur = rootRef.current;
+        if (!cur || s.dnd || s.open || document.hidden || window.scrollY > 160) return;
+        const rect = cur.getBoundingClientRect();
+        if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
+        play("leap");
+        introOpen = window.setTimeout(() => {
+          const sNow = totem.get();
+          if (sNow.dnd || sNow.open || document.hidden || window.scrollY > 160) return;
+          try {
+            if (sessionStorage.getItem(INTRO_KEY)) return;
+            sessionStorage.setItem(INTRO_KEY, "1");
+          } catch {
+            return;
+          }
+          totem.set({ open: true, intro: true, tip: -1 });
+          afterLayout(() => {
+            if (totem.get().intro && bubbleCoversControl()) totem.set({ open: false, intro: false });
+          });
+          closeTimer = window.setTimeout(() => {
+            const s2 = totem.get();
+            if (!s2.intro || document.querySelector(".tt:hover, .tt:focus-within")) return;
+            totem.set({ open: false, intro: false });
+          }, INTRO_SHOW_MS);
+        }, 500);
+      }, 850);
+    } else {
+      initialHop = window.setTimeout(() => {
+        const s = totem.get();
+        if (!s.open && !s.dnd && !document.hidden) play("hop");
+      }, 950);
+    }
+
     return () => {
+      window.clearTimeout(introLeap);
+      window.clearTimeout(introOpen);
       window.clearTimeout(initialHop);
+      window.clearTimeout(closeTimer);
       io.disconnect();
       if (counted) totem.set({ homes: Math.max(0, totem.get().homes - 1) });
     };
-  }, [rootRef, play]);
-
-  useEffect(() => {
-    if (!introduce) return;
-    let closeTimer = 0;
-    const hello = window.setTimeout(() => {
-      const s = totem.get();
-      try {
-        if (s.dnd || s.open || sessionStorage.getItem(INTRO_KEY)) return;
-        sessionStorage.setItem(INTRO_KEY, "1");
-      } catch {
-        return;
-      }
-      totem.set({ open: true, intro: true, tip: -1 });
-      afterLayout(() => {
-        if (totem.get().intro && bubbleCoversControl()) totem.set({ open: false, intro: false });
-      });
-      closeTimer = window.setTimeout(() => {
-        const s2 = totem.get();
-        if (!s2.intro || document.querySelector(".tt:hover, .tt:focus-within")) return;
-        totem.set({ open: false, intro: false });
-      }, INTRO_SHOW_MS);
-    }, INTRO_AFTER_MS);
-    return () => {
-      window.clearTimeout(hello);
-      window.clearTimeout(closeTimer);
-    };
-  }, [introduce]);
+  }, [rootRef, play, introduce]);
 
   return (
     <div ref={rootRef} className={`tt tt-home ${className}`} data-mood={moodOf(open, dnd)}>

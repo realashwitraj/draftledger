@@ -1263,6 +1263,17 @@ textarea::placeholder {
   right: 28px;
 }
 
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .tt-horizon .tt-bubble {
+    left: 66px;
+    transform-origin: 24px 100%;
+  }
+  .tt-horizon .tt-bubble::after {
+    left: 24px;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 1023px) {
   .tt-horizon {
     --tw: 76px;
@@ -1275,6 +1286,7 @@ textarea::placeholder {
   .tt-horizon .tt-bubble {
     right: 0;
     left: auto;
+    bottom: calc(100% + 16px);
     transform-origin: calc(100% - 24px) 100%;
   }
   .tt-horizon .tt-bubble::after {
