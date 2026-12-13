@@ -92,7 +92,7 @@ export function startHeroScene(
     const p = readP();
 
     // Pointer parallax, frame-rate-independently eased so cards drift rather than snap.
-    const ptrEase = 1 - Math.exp(-0.008 * dt);
+    const ptrEase = 1 - Math.exp(-0.015 * dt);
     mx += (tmx - mx) * ptrEase;
     my += (tmy - my) * ptrEase;
 

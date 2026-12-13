@@ -29,7 +29,7 @@ export function Manifesto() {
     const readTarget = () => {
       const rect = track.getBoundingClientRect();
       const travel = rect.height - window.innerHeight;
-      const lead = window.innerHeight * 0.45;
+      const lead = window.innerHeight * 0.38;
       const span = travel + lead;
       targetP = reduce.matches ? 1 : span > 0 ? Math.min(1, Math.max(0, (lead - rect.top) / span)) : 1;
     };
@@ -41,9 +41,9 @@ export function Manifesto() {
       } else {
         const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
         lastT = now;
-        const alpha = 1 - Math.exp(-14 * dt);
+        const alpha = 1 - Math.exp(-30 * dt);
         curP += (targetP - curP) * alpha;
-        if (Math.abs(targetP - curP) < 0.0002) {
+        if (Math.abs(targetP - curP) < 0.0005) {
           curP = targetP;
           lastT = 0;
         } else {

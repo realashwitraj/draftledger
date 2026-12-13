@@ -341,7 +341,7 @@ textarea::placeholder {
 /* ---------- Landing: horizon hero (scroll-scrubbed, --p 0..1 set by HorizonHero) ---------- */
 .hz-track {
   position: relative;
-  height: 220svh;
+  height: 155svh;
   margin-top: calc(-4rem - 1px);
 }
 
@@ -778,17 +778,17 @@ textarea::placeholder {
   /* Each spot swaps in its own entrance; the sway keeps running underneath every jump. */
   --tt-anim: tt-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, tt-sway 4.6s ease-in-out 700ms infinite alternate;
   --pop-scale: 1.28;
-  --tt-rest-shadow: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.22));
+  --tt-rest-shadow: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.24));
   --tt-pop-shadow:
-    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.34))
-    drop-shadow(0 2px 6px color-mix(in srgb, currentColor 18%, transparent));
+    drop-shadow(8px 14px 18px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 6px 14px color-mix(in srgb, currentColor 24%, transparent));
 }
 
 :root[data-theme="light"] .tt {
   --tt-rest-shadow: drop-shadow(0 2px 4px rgba(29, 24, 18, 0.1));
   --tt-pop-shadow:
-    drop-shadow(0 3px 5px rgba(29, 24, 18, 0.16))
-    drop-shadow(0 2px 4px color-mix(in srgb, currentColor 12%, transparent));
+    drop-shadow(7px 11px 14px rgba(29, 24, 18, 0.26))
+    drop-shadow(0 4px 10px color-mix(in srgb, currentColor 16%, transparent));
 }
 
 .tt-hit {
@@ -805,13 +805,40 @@ textarea::placeholder {
 }
 
 .tt-hit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+  outline: none;
+}
+
+.tt-hit:focus-visible .tt-body {
+  filter: var(--tt-pop-shadow) drop-shadow(0 0 0 2px var(--accent));
 }
 
 .tt-clip {
   position: relative;
   display: block;
+  transform-origin: 50% 98%;
+  transform-style: preserve-3d;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(.tt-horizon, .tt-band) .tt-clip::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -3px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 12, 8, 0.34), rgba(15, 12, 8, 0.08) 58%, transparent 76%);
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 260ms ease,
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+:root:not([data-theme="light"]) :is(.tt-horizon, .tt-band) .tt-clip::before {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.2) 58%, transparent 76%);
 }
 
 .tt-body {
@@ -845,17 +872,33 @@ textarea::placeholder {
   animation: var(--tt-anim), tt-leap 720ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* Hovered, focused, or with its bubble open: leap over and stay popped forward out of the screen. */
+/* Hovered, focused, or with its bubble open: leap over and protrude forward out of the screen. */
+.tt-hit:is(:focus-visible, [aria-expanded="true"]) .tt-clip {
+  transform: perspective(460px) translateZ(36px) rotateX(-7deg) rotateY(calc(var(--mx, 0) * 10deg));
+}
+
+:is(.tt-horizon, .tt-band) .tt-hit:is(:focus-visible, [aria-expanded="true"]) .tt-clip::before {
+  opacity: 1;
+  transform: scale(1.16);
+}
+
 .tt-hit:is(:focus-visible, [aria-expanded="true"]) .tt-body {
-  translate: 0 var(--shown, 0%);
-  scale: var(--pop-scale, 1.28);
+  translate: 0 var(--shown, 4%);
+  scale: var(--pop-scale, 1.38);
   filter: var(--tt-pop-shadow);
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .tt-hit:hover .tt-clip {
+    transform: perspective(460px) translateZ(36px) rotateX(-7deg) rotateY(calc(var(--mx, 0) * 10deg));
+  }
+  :is(.tt-horizon, .tt-band) .tt-hit:hover .tt-clip::before {
+    opacity: 1;
+    transform: scale(1.16);
+  }
   .tt-hit:hover .tt-body {
-    translate: 0 var(--shown, 0%);
-    scale: var(--pop-scale, 1.28);
+    translate: 0 var(--shown, 4%);
+    scale: var(--pop-scale, 1.38);
     filter: var(--tt-pop-shadow);
   }
 }
@@ -1150,8 +1193,8 @@ textarea::placeholder {
   bottom: calc(var(--horizon-h) - 2px);
   width: var(--tw);
   --rest: 30%;
-  --shown: 0%;
-  --pop-scale: 1.24;
+  --shown: 5%;
+  --pop-scale: 1.36;
   --tt-anim: tt-peek 660ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both, tt-sway 4.6s ease-in-out 1s infinite alternate;
 }
 
@@ -1161,8 +1204,8 @@ textarea::placeholder {
     left: calc(49% - var(--tw) * 0.5);
     bottom: calc(var(--horizon-h) - 2px);
     --rest: 30%;
-    --shown: 0%;
-    --pop-scale: 1.28;
+    --shown: 5%;
+    --pop-scale: 1.42;
   }
 }
 
@@ -1175,8 +1218,8 @@ textarea::placeholder {
   bottom: calc(var(--horizon-h) * 0.846 - 2px);
   width: var(--tw);
   --rest: 28%;
-  --shown: 0%;
-  --pop-scale: 1.24;
+  --shown: 5%;
+  --pop-scale: 1.38;
   --tt-anim: tt-peek 660ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both, tt-sway 4.6s ease-in-out 1s infinite alternate;
 }
 
@@ -1238,8 +1281,8 @@ textarea::placeholder {
 
 :is(.tt-horizon, .tt-band) .tt-bubble {
   z-index: 20;
-  /* Clear of the hat even when Tally is scaled out forward from the horizon rim. */
-  bottom: calc(100% + 12px + var(--tw) * 0.34);
+  /* Clear of the hat even when Tally is protruding far forward out of the screen. */
+  bottom: calc(100% + 14px + var(--tw) * 0.48);
 }
 
 .tt-horizon .tt-bubble {
@@ -1283,8 +1326,8 @@ textarea::placeholder {
     right: auto;
     bottom: calc(var(--horizon-h) * 0.884 - 2px);
     --rest: 28%;
-    --shown: 0%;
-    --pop-scale: 1.2;
+    --shown: 4%;
+    --pop-scale: 1.28;
   }
   :is(.tt-horizon, .tt-band) .tt-bubble {
     left: auto;
@@ -1308,8 +1351,8 @@ textarea::placeholder {
     right: auto;
     bottom: calc(var(--horizon-h) * 0.884 - 2px);
     --rest: 26%;
-    --shown: 0%;
-    --pop-scale: 1.2;
+    --shown: 4%;
+    --pop-scale: 1.28;
   }
   .hz-band {
     padding-bottom: calc(var(--horizon-h) + 64px);
@@ -1480,7 +1523,7 @@ textarea::placeholder {
 
 @media (max-width: 1023px) {
   .hz-track {
-    height: 180svh;
+    height: 140svh;
   }
   .hz-stage {
     --horizon-h: 12svh;
@@ -1496,7 +1539,7 @@ textarea::placeholder {
     pointer-events: none;
   }
   .hz-post {
-    bottom: calc(var(--horizon-h) + clamp(106px, 15svh, 140px));
+    bottom: calc(var(--horizon-h) + clamp(110px, 15.5svh, 142px));
     width: min(30rem, calc(100vw - 32px));
     opacity: clamp(0, calc(var(--pp) * 1.65), 1);
     transform: translate(-50%, calc((1 - var(--pp)) * 52px)) scale(calc(0.96 + 0.04 * var(--pp)));
@@ -1597,9 +1640,9 @@ textarea::placeholder {
 .ch-visual {
   will-change: opacity, transform, filter;
   transition:
-    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ch-visual[data-active="false"] {
@@ -1672,7 +1715,7 @@ textarea::placeholder {
 .mf-track {
   --p: 0;
   position: relative;
-  height: 260svh;
+  height: 160svh;
 }
 
 .mf-stage {
@@ -1699,9 +1742,9 @@ textarea::placeholder {
 }
 
 .mf-w {
-  --lit: clamp(0, calc(var(--p) * var(--n) * 1.25 - var(--i)), 1);
+  --lit: clamp(0, calc(var(--p) * var(--n) * 1.3 - var(--i)), 1);
   opacity: calc(0.36 + 0.64 * var(--lit));
-  transition: opacity 220ms var(--ease-out);
+  transition: opacity 85ms linear;
 }
 
 .mf-chip {
@@ -1713,9 +1756,9 @@ textarea::placeholder {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    opacity 220ms var(--ease-out),
-    background-color 240ms ease,
-    transform 260ms var(--ease-out);
+    opacity 85ms linear,
+    background-color 110ms ease,
+    transform 140ms var(--ease-out);
 }
 
 .mf-chip-icon {
@@ -1754,7 +1797,7 @@ textarea::placeholder {
 
 @media (max-width: 1023px) {
   .mf-track {
-    height: 220svh;
+    height: 145svh;
   }
 }
 

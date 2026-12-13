@@ -210,7 +210,7 @@ export function ChapterScroll() {
           if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.index));
         }
       },
-      { rootMargin: "-45% 0px -45% 0px" }
+      { rootMargin: "-38% 0px -38% 0px" }
     );
     refs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
@@ -244,7 +244,7 @@ export function ChapterScroll() {
                   refs.current[i] = el;
                 }}
                 data-index={i}
-                className="flex flex-col justify-center py-10 lg:min-h-[78svh] lg:py-0"
+                className="flex flex-col justify-center py-7 lg:min-h-[54svh] lg:py-0"
               >
                 <p className="font-mono text-sm text-accent">Step {i + 1} of 4</p>
                 <h3 className="mt-3 font-serif text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.1] tracking-tight text-foreground [text-wrap:balance]">

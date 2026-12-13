@@ -66,9 +66,9 @@ export function HorizonHero() {
       } else {
         const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
         lastT = now;
-        const alpha = 1 - Math.exp(-12 * dt);
+        const alpha = 1 - Math.exp(-28 * dt);
         curP += (targetP - curP) * alpha;
-        if (Math.abs(targetP - curP) < 0.0002) {
+        if (Math.abs(targetP - curP) < 0.0005) {
           curP = targetP;
           lastT = 0;
         } else {
@@ -204,7 +204,7 @@ export function HorizonHero() {
                 Read the code on GitHub
               </a>
             </div>
-            <p className="hz-rise mt-5 hidden text-sm text-muted sm:block" style={{ "--d": "200ms" } as CSSProperties}>
+            <p className="hz-rise mt-5 hidden max-w-md text-sm text-muted sm:block" style={{ "--d": "200ms" } as CSSProperties}>
               Free and MIT licensed. Works with Gemini, OpenAI, Claude,
               OpenRouter, or no API key at all.
             </p>
