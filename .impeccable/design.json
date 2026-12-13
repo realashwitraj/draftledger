@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T08:20:00Z",
+  "title": "Design System: DraftLedger",
+  "extensions": {
+    "colorMeta": {
+      "obsidian-ground": {
+        "role": "background",
+        "displayName": "Obsidian Ground",
+        "canonical": "#0a0b0e",
+        "tonalRamp": ["#050608", "#0a0b0e", "#12151e", "#171b26", "#222836", "#4b5563", "#9ca3af", "#f3f4f6"]
+      },
+      "signal-amber": {
+        "role": "primary",
+        "displayName": "Signal Amber",
+        "canonical": "#f97316",
+        "tonalRamp": ["#431407", "#7c2d12", "#c2410c", "#ea580c", "#f97316", "#fb923c", "#fdba74", "#ffedd5"]
+      },
+      "citation-emerald": {
+        "role": "success",
+        "displayName": "Citation Emerald",
+        "canonical": "#22c55e",
+        "tonalRamp": ["#052e16", "#14532d", "#15803d", "#16a34a", "#22c55e", "#4ade80", "#86efac", "#dcfce7"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display Headline", "purpose": "Primary hero and section titles." },
+      "body": { "displayName": "Body & UI", "purpose": "Long-form drafts, descriptions, and form controls." },
+      "mono": { "displayName": "Data & Citations", "purpose": "Source bracket indexes, frame timings, and masked key previews." }
+    },
+    "shadows": [
+      { "name": "frame-active", "value": "0 0 0 1px rgba(249,115,22,0.45), 0 18px 40px -18px rgba(249,115,22,0.2)", "purpose": "Active sequence stage frame focus." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Button press feedback, modal entrance, and frame transitions." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Slide-in Voice Profile panels and mobile trays." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action trigger in obsidian and daylight modes.",
+      "html": "<button class=\"ds-btn-primary\">Open Studio →</button>",
+      "css": ".ds-btn-primary { background: var(--accent, #f97316); color: var(--accent-ink, #0a0b0e); border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; border: none; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Muted bordered secondary action.",
+      "html": "<button class=\"ds-btn-secondary\">View on GitHub</button>",
+      "css": ".ds-btn-secondary { background: var(--surface, #12151e); color: var(--foreground, #f3f4f6); border: 1px solid var(--line, #222836); border-radius: 8px; padding: 10px 16px; font-weight: 500; font-size: 14px; transition: border-color 160ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-secondary:hover { border-color: var(--rule, #313a4d); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }"
+    },
+    {
+      "name": "Surface Frame",
+      "kind": "card",
+      "refersTo": "surface-frame",
+      "description": "Canonical elevated content panel with 1px hairline border.",
+      "html": "<div class=\"ds-surface-frame\"><strong>Grounded Context</strong><p>Eleven of fourteen buyer interviews traced delivery delays to week-one alignment.</p></div>",
+      "css": ".ds-surface-frame { background: var(--surface, #12151e); color: var(--foreground, #f3f4f6); border: 1px solid var(--line, #222836); border-radius: 12px; padding: 24px; }"
+    },
+    {
+      "name": "Verified Citation Pill",
+      "kind": "chip",
+      "description": "Inline proof status badge for source-backed claims.",
+      "html": "<span class=\"ds-cite-pill\">[1] Verified</span>",
+      "css": ".ds-cite-pill { display: inline-flex; align-items: center; background: rgba(34, 197, 94, 0.14); color: #22c55e; border-radius: 9999px; padding: 2px 10px; font-family: monospace; font-size: 11px; font-weight: 600; }"
+    },
+    {
+      "name": "Form Input",
+      "kind": "input",
+      "description": "Text input paired with visible field label.",
+      "html": "<label class=\"ds-label\">OpenAI API Key</label><input class=\"ds-input\" type=\"password\" placeholder=\"sk-proj-...\" />",
+      "css": ".ds-label { display: block; font-size: 13px; font-weight: 500; color: #9ca3af; margin-bottom: 6px; } .ds-input { width: 100%; background: #0a0b0e; color: #f3f4f6; border: 1px solid #222836; border-radius: 8px; padding: 10px 12px; font-size: 13px; } .ds-input:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Optical Sequence Desk",
+    "overview": "DraftLedger translates the precision of an analog darkroom sequence strip into a modern dark-first B2B editorial workbench. The interface defaults to deep obsidian surfaces framed by hairline rules so uploaded transcripts, verified claim badges, and multi-slide PDF/PNG previews carry the visual focus without decorative SaaS chrome.",
+    "keyCharacteristics": [
+      "Dark obsidian default (#0a0b0e ground, #12151e surfaces) paired with an explicit daylight zinc-paper toggle (#f4f4f1 ground, #ffffff surfaces).",
+      "Signal Amber (#f97316) reserved strictly for primary actions, active sequence focus, and POV markers with near-black ink (#0a0b0e) for >7:1 contrast.",
+      "Citation Emerald (#22c55e) reserved strictly for grounded source matches, human-voice pass badges, and approved scheduling states.",
+      "Motion grounded in custom ease-out curves (cubic-bezier(0.23, 1, 0.32, 1)), 140ms scale(0.97) button press feedback, and pauseable scroll/canvas graphics."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Signal Rule",
+        "body": "Never spend Signal Amber on passive background decoration; keep it tied to primary CTAs, active stage focus, or POV tags, and keep Citation Emerald strictly for verified grounding or approval states.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep hero h1 and primary CTA (Open Studio →) rendered at full opacity: 1 from initial paint so first-viewport text is never masked.",
+      "Do include a discrete Pause/Play toggle beside ambient canvas motion and dashed signal diagrams, respecting prefers-reduced-motion.",
+      "Do pair explicit <label> elements cleanly above every field without placeholder reliance or artificial character caps on Voice Profile textareas."
+    ],
+    "donts": [
+      "Don't place tracked uppercase eyebrow kickers above section or modal headings, or decorative numbered (01/02/03) badges on non-sequential cards.",
+      "Don't use transition: all, gradient text, violet/lavender fills, or one-sided accent bars on rounded containers.",
+      "Don't overwrite user input fields with default templates while typing or polling."
+    ]
+  }
+}

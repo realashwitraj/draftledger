@@ -1,0 +1,17 @@
+node_modules
+.next
+.data
+.env
+.env.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+exports
+.DS_Store
+.env*
+!.env.example
+CLAUDE.md
+.claude
+.impeccable/review
+.impeccable/mocks
+.taste-skill
