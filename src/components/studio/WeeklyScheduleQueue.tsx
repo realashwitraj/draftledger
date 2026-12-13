@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Calendar,
   CheckCircle2,
   Clock,
+  Info,
   Loader2,
   RefreshCw,
   Send,
@@ -14,25 +15,130 @@ import {
 import type { ContentDraft, LinkedInConnection } from "@/lib/types";
 import { renderInfographicSpecToPngBase64 } from "@/lib/infographic-client-png";
 
-function toLocalInputString(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+interface SlotParts {
+  date: string; // YYYY-MM-DD in local browser time
+  hour12: number; // 1..12
+  minute: number; // 0..59
+  period: "AM" | "PM";
 }
 
-function nextWeekdaySlot(targetDay: number, hour: number, minute: number): string {
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function dateToParts(d: Date): SlotParts {
+  const h24 = d.getHours();
+  const period: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
+  const hour12 = h24 % 12 || 12;
+  return {
+    date: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
+    hour12,
+    minute: d.getMinutes(),
+    period,
+  };
+}
+
+function partsToDate(parts: SlotParts): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(parts.date.trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  let h24 = parts.hour12 % 12;
+  if (parts.period === "PM") h24 += 12;
+
+  const constructed = new Date(year, month - 1, day, h24, parts.minute, 0, 0);
+  if (
+    Number.isNaN(constructed.getTime()) ||
+    constructed.getFullYear() !== year ||
+    constructed.getMonth() !== month - 1 ||
+    constructed.getDate() !== day
+  ) {
+    return null;
+  }
+  return constructed;
+}
+
+function todayLocalDateStr(): string {
   const now = new Date();
-  const d = new Date(now);
-  const diff = (targetDay + 7 - d.getDay()) % 7 || 7;
-  d.setDate(d.getDate() + diff);
-  d.setHours(hour, minute, 0, 0);
-  return toLocalInputString(d);
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
-function toDatetimeLocalValue(iso?: string): string {
-  if (!iso) return nextWeekdaySlot(2, 9, 0);
+function defaultFutureSlot(): SlotParts {
+  const now = new Date();
+  const tonight9pm = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    21,
+    0,
+    0,
+    0
+  );
+  if (tonight9pm.getTime() - now.getTime() > 10 * 60_000) {
+    return dateToParts(tonight9pm);
+  }
+  const tomorrow9am = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    9,
+    0,
+    0,
+    0
+  );
+  return dateToParts(tomorrow9am);
+}
+
+function nextWeekdaySlot(targetDay: number, hour24: number, minute: number): SlotParts {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour24, minute, 0, 0);
+  const diff = (targetDay + 7 - d.getDay()) % 7;
+  d.setDate(d.getDate() + diff);
+  if (d.getTime() <= now.getTime() + 60_000) {
+    d.setDate(d.getDate() + 7);
+  }
+  return dateToParts(d);
+}
+
+function eveningSlot(): { label: string; parts: SlotParts } {
+  const now = new Date();
+  const today9pm = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0, 0);
+  if (today9pm.getTime() > now.getTime() + 5 * 60_000) {
+    return { label: "Tonight 9pm", parts: dateToParts(today9pm) };
+  }
+  const tomorrow9pm = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    21,
+    0,
+    0,
+    0
+  );
+  return { label: "Tomorrow 9pm", parts: dateToParts(tomorrow9pm) };
+}
+
+function initialSlotForDraft(iso?: string): SlotParts {
+  if (!iso) return defaultFutureSlot();
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return nextWeekdaySlot(2, 9, 0);
-  return toLocalInputString(d);
+  if (Number.isNaN(d.getTime())) return defaultFutureSlot();
+  return dateToParts(d);
+}
+
+function formatRelativeDelta(targetMs: number, nowMs: number): string {
+  const diffMs = targetMs - nowMs;
+  if (diffMs <= 0) return "in the past";
+  const totalMin = Math.round(diffMs / 60_000);
+  if (totalMin < 60) return `in ${totalMin}m`;
+  const hours = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hours < 24) return mins > 0 ? `in ${hours}h ${mins}m` : `in ${hours}h`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `in ${days}d ${remHours}h` : `in ${days}d`;
 }
 
 export function WeeklyScheduleQueue({
@@ -57,9 +163,16 @@ export function WeeklyScheduleQueue({
   onRunQueueNow: () => Promise<void>;
   onOpenLinkedInConnect: () => void;
 }) {
-  const [slotMap, setSlotMap] = useState<Record<string, string>>({});
+  const [slotMap, setSlotMap] = useState<Record<string, SlotParts>>({});
+  const [slotErrors, setSlotErrors] = useState<Record<string, string | null>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [runningQueue, setRunningQueue] = useState(false);
+  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowTickMs(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
 
   const scheduledDrafts = drafts.filter((d) => d.status === "scheduled");
 
@@ -91,16 +204,29 @@ export function WeeklyScheduleQueue({
     }
   }
 
-  async function handleQueue(draftId: string, slotValue: string) {
-    const parsed = new Date(slotValue);
-    if (Number.isNaN(parsed.getTime())) {
-      await runAction(draftId, {
-        action: "schedule",
-        confirmApproved: true,
-        scheduledFor: new Date(Date.now() + 60_000).toISOString(),
-      });
+  function updateSlot(draftId: string, next: SlotParts) {
+    setSlotMap((prev) => ({ ...prev, [draftId]: next }));
+    setSlotErrors((prev) => ({ ...prev, [draftId]: null }));
+  }
+
+  async function handleQueue(draftId: string, parts: SlotParts) {
+    const parsed = partsToDate(parts);
+    if (!parsed) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [draftId]: "Choose a valid date and time before scheduling.",
+      }));
       return;
     }
+    if (parsed.getTime() <= Date.now()) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [draftId]:
+          "That date & time is already in the past. Pick a future time (or click Publish now to post immediately).",
+      }));
+      return;
+    }
+    setSlotErrors((prev) => ({ ...prev, [draftId]: null }));
     await runAction(draftId, {
       action: "schedule",
       confirmApproved: true,
@@ -116,6 +242,9 @@ export function WeeklyScheduleQueue({
       setRunningQueue(false);
     }
   }
+
+  const todayMinDate = todayLocalDateStr();
+  const eveningPreset = eveningSlot();
 
   return (
     <section className="card-elevated p-6">
@@ -151,6 +280,20 @@ export function WeeklyScheduleQueue({
         </div>
       </div>
 
+      {scheduledDrafts.length > 0 && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-background/80 px-4 py-2.5 text-xs text-muted">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-link" />
+          <span>
+            DraftLedger holds scheduled posts in this queue and publishes at your
+            exact scheduled time (LinkedIn&apos;s own &ldquo;Scheduled&rdquo; tab
+            on linkedin.com stays empty until publish time). Keep this Studio tab
+            open for automatic exact-minute publishing, or click{" "}
+            <strong className="text-foreground">Run due posts now</strong> once a
+            post is due.
+          </span>
+        </div>
+      )}
+
       {drafts.length > 0 && !linkedin.connected && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent-soft px-4 py-3 text-xs">
           <div className="flex items-center gap-2 text-foreground">
@@ -184,9 +327,12 @@ export function WeeklyScheduleQueue({
         <div className="mt-4 space-y-3">
           {drafts.map((draft) => {
             const isSelected = draft.id === activeDraftId;
-            const slotValue =
-              slotMap[draft.id] ?? toDatetimeLocalValue(draft.scheduledFor);
+            const slot = slotMap[draft.id] ?? initialSlotForDraft(draft.scheduledFor);
+            const resolvedDate = partsToDate(slot);
+            const resolvedMs = resolvedDate ? resolvedDate.getTime() : NaN;
+            const isPast = Number.isNaN(resolvedMs) || resolvedMs <= nowTickMs;
             const isBusy = busyId === draft.id;
+            const slotError = slotErrors[draft.id];
 
             const statusPill =
               draft.status === "published"
@@ -241,8 +387,13 @@ export function WeeklyScheduleQueue({
                       </span>
                       {draft.status === "scheduled" && draft.scheduledFor && (
                         <span className="font-mono text-[10px] text-ok">
-                          Due:{" "}
-                          {new Date(draft.scheduledFor).toLocaleString()}
+                          Queued for{" "}
+                          {new Date(draft.scheduledFor).toLocaleString()} (
+                          {formatRelativeDelta(
+                            new Date(draft.scheduledFor).getTime(),
+                            nowTickMs
+                          )}
+                          )
                         </span>
                       )}
                     </div>
@@ -293,129 +444,237 @@ export function WeeklyScheduleQueue({
                     </span>
                   </div>
                 ) : (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-muted" />
-                        <input
-                          type="datetime-local"
-                          value={slotValue}
-                          onChange={(e) =>
-                            setSlotMap((prev) => ({
-                              ...prev,
-                              [draft.id]: e.target.value,
-                            }))
-                          }
-                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs outline-none focus:border-accent"
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {[
-                          { label: "Tue 9am", day: 2, hour: 9, min: 0 },
-                          { label: "Thu 9am", day: 4, hour: 9, min: 0 },
-                          { label: "Fri 10:30", day: 5, hour: 10, min: 30 },
-                        ].map((preset) => (
+                  <div className="mt-3 space-y-2.5 border-t border-line pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-muted" />
+                          <input
+                            type="date"
+                            aria-label="Schedule date"
+                            min={todayMinDate}
+                            value={slot.date}
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                updateSlot(draft.id, {
+                                  ...slot,
+                                  date: e.target.value,
+                                });
+                              }
+                            }}
+                            className="bg-transparent font-mono text-xs text-foreground outline-none"
+                          />
+                          <span className="text-muted">·</span>
+                          <select
+                            aria-label="Schedule hour"
+                            value={slot.hour12}
+                            onChange={(e) =>
+                              updateSlot(draft.id, {
+                                ...slot,
+                                hour12: Number(e.target.value),
+                              })
+                            }
+                            className="cursor-pointer rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground outline-none"
+                          >
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
+                              <option key={h} value={h}>
+                                {h}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="font-mono text-xs text-muted">:</span>
+                          <select
+                            aria-label="Schedule minute"
+                            value={slot.minute}
+                            onChange={(e) =>
+                              updateSlot(draft.id, {
+                                ...slot,
+                                minute: Number(e.target.value),
+                              })
+                            }
+                            className="cursor-pointer rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground outline-none"
+                          >
+                            {Array.from({ length: 60 }, (_, m) => (
+                              <option key={m} value={m}>
+                                {pad2(m)}
+                              </option>
+                            ))}
+                          </select>
+                          <div
+                            role="group"
+                            aria-label="AM or PM"
+                            className="ml-0.5 inline-flex overflow-hidden rounded border border-line bg-background text-[11px] font-semibold"
+                          >
+                            {(["AM", "PM"] as const).map((periodOpt) => (
+                              <button
+                                key={periodOpt}
+                                type="button"
+                                aria-pressed={slot.period === periodOpt}
+                                onClick={() =>
+                                  updateSlot(draft.id, {
+                                    ...slot,
+                                    period: periodOpt,
+                                  })
+                                }
+                                className={`cursor-pointer px-2 py-0.5 transition-colors ${
+                                  slot.period === periodOpt
+                                    ? "bg-accent text-accent-ink"
+                                    : "text-muted hover:text-foreground"
+                                }`}
+                              >
+                                {periodOpt}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1">
                           <button
-                            key={preset.label}
+                            type="button"
+                            onClick={() => updateSlot(draft.id, eveningPreset.parts)}
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                          >
+                            {eveningPreset.label}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const n = new Date();
+                              const tmr = new Date(
+                                n.getFullYear(),
+                                n.getMonth(),
+                                n.getDate() + 1,
+                                9,
+                                0,
+                                0,
+                                0
+                              );
+                              updateSlot(draft.id, dateToParts(tmr));
+                            }}
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                          >
+                            Tomorrow 9am
+                          </button>
+                          <button
                             type="button"
                             onClick={() =>
-                              setSlotMap((prev) => ({
-                                ...prev,
-                                [draft.id]: nextWeekdaySlot(
-                                  preset.day,
-                                  preset.hour,
-                                  preset.min
-                                ),
-                              }))
+                              updateSlot(draft.id, nextWeekdaySlot(2, 9, 0))
                             }
                             className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
                           >
-                            {preset.label}
+                            Tue 9am
                           </button>
-                        ))}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSlot(draft.id, nextWeekdaySlot(4, 9, 0))
+                            }
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                          >
+                            Thu 9am
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSlot(
+                                draft.id,
+                                dateToParts(new Date(Date.now() + 2 * 60_000))
+                              )
+                            }
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                          >
+                            +2 min
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {draft.status === "draft" && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              runAction(draft.id, { action: "approve" })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium hover:border-ok disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-ok" />
+                            Approve
+                          </button>
+                        )}
+
+                        {draft.status === "scheduled" && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              runAction(draft.id, { action: "unschedule" })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground disabled:opacity-60"
+                          >
+                            Unschedule
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() =>
-                            setSlotMap((prev) => ({
-                              ...prev,
-                              [draft.id]: toLocalInputString(
-                                new Date(Date.now() + 60_000)
-                              ),
-                            }))
-                          }
-                          className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                          disabled={isBusy}
+                          onClick={() => handleQueue(draft.id, slot)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-60"
                         >
-                          +1 min
+                          <Clock className="h-3.5 w-3.5" />
+                          {draft.status === "scheduled"
+                            ? "Update schedule"
+                            : "Approve & Queue"}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            if (!linkedin.connected) {
+                              onOpenLinkedInConnect();
+                              return;
+                            }
+                            void handlePublishNow(draft);
+                          }}
+                          title={
+                            linkedin.connected
+                              ? `Publish ${draft.preferredFormat} now to LinkedIn`
+                              : "Connect LinkedIn first"
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-link px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Send className="h-3.5 w-3.5" />
+                          )}
+                          {linkedin.connected
+                            ? "Publish now"
+                            : "Connect to Publish"}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {draft.status === "draft" && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() =>
-                            runAction(draft.id, { action: "approve" })
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium hover:border-ok disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-ok" />
-                          Approve
-                        </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      {resolvedDate && !isPast ? (
+                        <span className="font-mono text-ok">
+                          Will schedule for {resolvedDate.toLocaleString()} (
+                          {formatRelativeDelta(resolvedMs, nowTickMs)})
+                        </span>
+                      ) : (
+                        <span className="font-mono text-danger">
+                          {resolvedDate
+                            ? `Selected time (${resolvedDate.toLocaleString()}) is in the past — choose a future time (e.g. Tonight 9pm) or click Publish now.`
+                            : "Invalid calendar date."}
+                        </span>
                       )}
-
-                      {draft.status === "scheduled" && (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() =>
-                            runAction(draft.id, { action: "unschedule" })
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground disabled:opacity-60"
-                        >
-                          Unschedule
-                        </button>
+                      {slotError && (
+                        <span className="font-semibold text-danger">
+                          {slotError}
+                        </span>
                       )}
-
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleQueue(draft.id, slotValue)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-60"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        {draft.status === "scheduled"
-                          ? "Update schedule"
-                          : "Approve & Queue"}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          if (!linkedin.connected) {
-                            onOpenLinkedInConnect();
-                            return;
-                          }
-                          void handlePublishNow(draft);
-                        }}
-                        title={
-                          linkedin.connected
-                            ? `Publish ${draft.preferredFormat} now to LinkedIn`
-                            : "Connect LinkedIn first"
-                        }
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-link px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-50"
-                      >
-                        {isBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Send className="h-3.5 w-3.5" />
-                        )}
-                        {linkedin.connected
-                          ? "Publish now"
-                          : "Connect to Publish"}
-                      </button>
                     </div>
                   </div>
                 )}

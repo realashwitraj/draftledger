@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { LinkedInConnection, ResearchDepth } from "@/lib/types";
+import { readApiJson } from "@/lib/http-json";
 
 export interface SanitizedSettings {
   preferredAiProvider:
@@ -391,10 +392,10 @@ export function ConnectionsModal({
         }),
       });
       if (res.ok) {
-        const json = (await res.json()) as {
+        const json = await readApiJson<{
           models?: GeminiModelOption[];
           liveFetched?: boolean;
-        };
+        }>(res, "Failed to load Gemini models");
         if (json.models?.length) {
           setAvailableModels(json.models);
           if (
@@ -422,9 +423,9 @@ export function ConnectionsModal({
         }),
       });
       if (res.ok) {
-        const json = (await res.json()) as {
+        const json = await readApiJson<{
           models?: OpenRouterModelOption[];
-        };
+        }>(res, "Failed to load OpenRouter models");
         if (json.models?.length) {
           setOpenrouterModels(json.models);
         }
@@ -454,9 +455,9 @@ export function ConnectionsModal({
         body: JSON.stringify({ apiKey: key || undefined }),
       });
       if (res.ok) {
-        const json = (await res.json()) as {
+        const json = await readApiJson<{
           models?: ProviderModelOption[];
-        };
+        }>(res, "Failed to load provider models");
         if (json.models?.length) {
           setModels(json.models);
         }
@@ -543,10 +544,10 @@ export function ConnectionsModal({
           ...(clearKey === "anthropic" ? { clearAnthropicKey: true } : {}),
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         settings?: SanitizedSettings;
         error?: string;
-      };
+      }>(res, "Could not save AI settings");
       if (!res.ok || !json.settings) {
         throw new Error(json.error || "Could not save AI settings.");
       }
@@ -601,12 +602,12 @@ export function ConnectionsModal({
           model,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         ok?: boolean;
         model?: string;
         latencyMs?: number;
         error?: string;
-      };
+      }>(res, `${label} check failed`);
       if (!res.ok || !json.ok) {
         throw new Error(json.error || `${label} check failed.`);
       }
@@ -642,18 +643,21 @@ export function ConnectionsModal({
           model: targetModel,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         ok?: boolean;
         model?: string;
         latencyMs?: number;
+        warning?: string;
         error?: string;
-      };
+      }>(res, "OpenRouter check failed");
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "OpenRouter check failed.");
       }
       setOpenrouterTestResult({
         ok: true,
-        message: `Connected to ${json.model} (${json.latencyMs}ms).`,
+        message: json.warning
+          ? json.warning
+          : `Connected to ${json.model} (${json.latencyMs}ms).`,
       });
       if (openrouterApiKey.trim()) {
         await saveAiSettings(undefined, undefined, provider);
@@ -682,13 +686,13 @@ export function ConnectionsModal({
           model: geminiModel.trim() || "gemini-3.8-flash",
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         ok?: boolean;
         model?: string;
         migratedFrom?: string;
         latencyMs?: number;
         error?: string;
-      };
+      }>(res, "Gemini check failed");
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Gemini check failed.");
       }
@@ -733,10 +737,10 @@ export function ConnectionsModal({
           linkedinRedirectUri: liRedirectUri.trim(),
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         settings?: SanitizedSettings;
         error?: string;
-      };
+      }>(res, "Failed to save LinkedIn app settings");
       if (!res.ok || !json.settings) {
         throw new Error(json.error || "Failed to save LinkedIn app settings.");
       }
@@ -760,10 +764,10 @@ export function ConnectionsModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ accessToken: liAccessToken.trim() }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         linkedin?: LinkedInConnection;
         error?: string;
-      };
+      }>(res, "Token verification failed");
       if (!res.ok || !json.linkedin) {
         throw new Error(json.error || "Token verification failed.");
       }
@@ -790,7 +794,10 @@ export function ConnectionsModal({
           headline: sandboxHeadline,
         }),
       });
-      const json = (await res.json()) as { linkedin?: LinkedInConnection };
+      const json = await readApiJson<{ linkedin?: LinkedInConnection }>(
+        res,
+        "Sandbox connection failed"
+      );
       if (res.ok && json.linkedin) {
         onLinkedInUpdated(json.linkedin);
         setNotice("Connected LinkedIn Official API Sandbox.");
@@ -1375,10 +1382,10 @@ export function ConnectionsModal({
                           const res = await fetch(
                             "/api/linkedin/status?verify=1"
                           );
-                          const json = (await res.json()) as {
+                          const json = await readApiJson<{
                             linkedin?: LinkedInConnection;
                             error?: string;
-                          };
+                          }>(res, "LinkedIn token check failed");
                           if (!res.ok || !json.linkedin) {
                             throw new Error(
                               json.error || "LinkedIn token check failed."
@@ -1486,7 +1493,8 @@ export function ConnectionsModal({
               <div>
                 <label className="field-label mb-1">Redirect URI</label>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={liRedirectUri}
                   onChange={(e) => setLiRedirectUri(e.target.value)}
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs outline-none focus:border-accent"

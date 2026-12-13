@@ -7,6 +7,7 @@ import {
 } from "./gemini-models";
 import type { SourceKind, SourceMaterial } from "./types";
 import { makeId } from "./store";
+import { normalizeHttpUrl } from "./http-json";
 
 const PRIVATE_HOST_PATTERNS = [
   /^localhost$/i,
@@ -27,7 +28,7 @@ const PRIVATE_HOST_PATTERNS = [
 function assertSafePublicUrl(rawUrl: string): URL {
   let parsed: URL;
   try {
-    parsed = new URL(rawUrl.trim());
+    parsed = new URL(normalizeHttpUrl(rawUrl));
   } catch {
     throw new Error("Please enter a valid http:// or https:// URL.");
   }

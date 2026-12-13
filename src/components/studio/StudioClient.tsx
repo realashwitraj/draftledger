@@ -18,6 +18,7 @@ import {
   Upload,
 } from "lucide-react";
 import { PERSONAS, PERSONA_LIST } from "@/lib/personas";
+import { normalizeHttpUrl, readApiJson } from "@/lib/http-json";
 import type {
   ContentDraft,
   FormatTab,
@@ -172,12 +173,16 @@ export function StudioClient({
     try {
       const res = await fetch("/api/drafts", { cache: "no-store" });
       if (!res.ok) {
-        const errJson = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
+        const errJson = await readApiJson<{ error?: string }>(
+          res,
+          "Failed to load workspace"
+        ).catch((e) => ({ error: e instanceof Error ? e.message : undefined }));
         throw new Error(errJson.error || "Failed to load workspace.");
       }
-      const data = (await res.json()) as BootstrapResponse;
+      const data = await readApiJson<BootstrapResponse>(
+        res,
+        "Failed to load workspace"
+      );
       const mergedDrafts = data.drafts.map((d) => {
         const dirty = dirtyDraftEditsRef.current.get(d.id);
         if (!dirty) return d;
@@ -238,14 +243,7 @@ export function StudioClient({
     const timer = setInterval(() => {
       void loadWorkspace();
     }, intervalMs);
-    const connectedAiProviders = [
-    settings.hasGeminiKey && "Gemini",
-    settings.hasOpenaiKey && "OpenAI",
-    settings.hasAnthropicKey && "Claude",
-    settings.hasOpenrouterKey && "OpenRouter",
-  ].filter(Boolean) as string[];
-
-  return () => clearInterval(timer);
+    return () => clearInterval(timer);
   }, [loadWorkspace, hasScheduledDrafts]);
 
   const activeDraft = drafts.find((d) => d.id === activeDraftId) || null;
@@ -256,7 +254,7 @@ export function StudioClient({
     try {
       const payload =
         sourceTab === "url"
-          ? { kind: "url", url: urlInput }
+          ? { kind: "url", url: normalizeHttpUrl(urlInput) }
           : { kind: noteKind, title: noteTitle, content: noteContent };
 
       const res = await fetch("/api/sources", {
@@ -264,10 +262,10 @@ export function StudioClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         source?: SourceMaterial;
         error?: string;
-      };
+      }>(res, "Could not add source");
       if (!res.ok || !json.source) {
         throw new Error(json.error || "Could not add source.");
       }
@@ -299,10 +297,10 @@ export function StudioClient({
         method: "POST",
         body: formData,
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         sources?: SourceMaterial[];
         error?: string;
-      };
+      }>(res, "File upload failed");
       if (!res.ok || !json.sources) {
         throw new Error(json.error || "File upload failed.");
       }
@@ -348,11 +346,11 @@ export function StudioClient({
           voiceProfile: { ...voiceProfile, persona },
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         draft?: ContentDraft;
         migratedGeminiModel?: string;
         error?: string;
-      };
+      }>(res, "Generation failed");
       if (!res.ok || !json.draft) {
         throw new Error(json.error || "Generation failed.");
       }
@@ -413,10 +411,10 @@ export function StudioClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         draft?: ContentDraft;
         error?: string;
-      };
+      }>(res, "Update failed");
       if (!res.ok || !json.draft) {
         throw new Error(json.error || "Update failed.");
       }
@@ -444,15 +442,14 @@ export function StudioClient({
       } else if (payload.action === "unschedule") {
         setNoticeMsg("Draft moved back to approved queue.");
       } else if (payload.action === "schedule") {
-        if (json.draft.status === "published") {
-          setNoticeMsg(
-            `Scheduled slot was due immediately — published to LinkedIn (${json.draft.publishedPostUrn}).`
-          );
-        } else if (json.draft.scheduleError) {
+        if (json.draft.scheduleError) {
           setErrorMsg(`Scheduled publish failed: ${json.draft.scheduleError}`);
         } else {
+          const whenLabel = json.draft.scheduledFor
+            ? new Date(json.draft.scheduledFor).toLocaleString()
+            : "your selected slot";
           setNoticeMsg(
-            "Draft approved and queued in your weekly LinkedIn schedule."
+            `Draft approved and scheduled for ${whenLabel}. Held safely in DraftLedger's queue until that time.`
           );
         }
       } else if (payload.action === "publish_now") {
@@ -471,13 +468,13 @@ export function StudioClient({
     setErrorMsg(null);
     try {
       const res = await fetch("/api/cron/publish", { method: "POST" });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         publishedCount?: number;
         failedCount?: number;
         errors?: Array<{ draftId: string; error: string }>;
         linkedinConnected?: boolean;
         error?: string;
-      };
+      }>(res, "Queue sweep failed");
       if (!res.ok) {
         throw new Error(json.error || "Queue sweep failed.");
       }
@@ -615,7 +612,10 @@ export function StudioClient({
           headline: sandboxHeadline,
         }),
       });
-      const json = (await res.json()) as { linkedin?: LinkedInConnection };
+      const json = await readApiJson<{ linkedin?: LinkedInConnection }>(
+        res,
+        "Sandbox connection failed"
+      );
       if (res.ok && json.linkedin) {
         setLinkedin(json.linkedin);
         setNoticeMsg("Connected LinkedIn Official API (Sandbox Session).");
@@ -633,13 +633,6 @@ export function StudioClient({
   }
 
   if (loading) {
-    const connectedAiProviders = [
-    settings.hasGeminiKey && "Gemini",
-    settings.hasOpenaiKey && "OpenAI",
-    settings.hasAnthropicKey && "Claude",
-    settings.hasOpenrouterKey && "OpenRouter",
-  ].filter(Boolean) as string[];
-
   return (
       <div className="mx-auto w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 py-12">
         <div className="space-y-4">
@@ -1209,7 +1202,8 @@ export function StudioClient({
           {sourceTab === "url" && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
-                type="url"
+                type="text"
+                inputMode="url"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://example.com/article-or-changelog"

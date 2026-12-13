@@ -15,6 +15,8 @@ import type {
   InfographicSpec,
 } from "@/lib/types";
 
+export const maxDuration = 60;
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
@@ -23,7 +25,8 @@ export async function PATCH(
   const { id } = await context.params;
 
   try {
-    const body = (await request.json()) as {
+    const rawBody = await request.text();
+    let body: {
       postText?: string;
       includeSourcesFooter?: boolean;
       carouselSlides?: CarouselSlide[];
@@ -36,6 +39,14 @@ export async function PATCH(
       attachFormat?: "none" | "carousel" | "infographic";
       infographicPngBase64?: string;
     };
+    try {
+      body = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
 
     const existingDb = await readDb();
     const existingDraft = existingDb.drafts.find((d) => d.id === id);
@@ -143,9 +154,7 @@ export async function PATCH(
       return NextResponse.json({ draft: updated });
     }
 
-    let scheduledForNowOrPast = false;
-
-    let updated = await mutateDb((state) => {
+    const updated = await mutateDb((state) => {
       const draft = state.drafts.find((d) => d.id === id);
       if (!draft) return null;
       const now = new Date().toISOString();
@@ -245,27 +254,20 @@ export async function PATCH(
         if (Number.isNaN(scheduledMs)) {
           throw new Error("Please pick a valid scheduled date and time.");
         }
+        if (scheduledMs <= Date.now()) {
+          throw new Error(
+            "Scheduled date and time must be in the future. Pick a future time (for example 9:00 PM is evening), or click Publish now to post immediately."
+          );
+        }
         draft.approvedAt = draft.approvedAt || now;
         draft.status = "scheduled";
         draft.scheduleError = undefined;
         draft.scheduleAttemptAt = undefined;
-        scheduledForNowOrPast = scheduledMs <= Date.now();
       }
 
       draft.updatedAt = now;
       return draft;
     });
-
-    if (
-      updated &&
-      body.action === "schedule" &&
-      scheduledForNowOrPast &&
-      existingDb.linkedin.connected
-    ) {
-      await sweepDueScheduledDraftsWithReport();
-      const latestDb = await readDb();
-      updated = latestDb.drafts.find((d) => d.id === id) ?? updated;
-    }
 
     return NextResponse.json({ draft: updated });
   } catch (err) {

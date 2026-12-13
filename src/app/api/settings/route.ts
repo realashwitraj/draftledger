@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { mutateDb, readDb, sanitizeSettings } from "@/lib/store";
+import { sanitizeApiToken } from "@/lib/http-json";
 import type { AppSettings } from "@/lib/types";
 
 export async function GET() {
@@ -22,7 +23,7 @@ export async function PUT(request: Request) {
 
       if (body.clearGeminiKey) s.geminiApiKey = undefined;
       else if (typeof body.geminiApiKey === "string" && body.geminiApiKey.trim()) {
-        s.geminiApiKey = body.geminiApiKey.trim();
+        s.geminiApiKey = sanitizeApiToken(body.geminiApiKey, "Gemini");
       }
 
       if (body.clearOpenrouterKey) s.openrouterApiKey = undefined;
@@ -30,12 +31,12 @@ export async function PUT(request: Request) {
         typeof body.openrouterApiKey === "string" &&
         body.openrouterApiKey.trim()
       ) {
-        s.openrouterApiKey = body.openrouterApiKey.trim();
+        s.openrouterApiKey = sanitizeApiToken(body.openrouterApiKey, "OpenRouter");
       }
 
       if (body.clearOpenaiKey) s.openaiApiKey = undefined;
       else if (typeof body.openaiApiKey === "string" && body.openaiApiKey.trim()) {
-        s.openaiApiKey = body.openaiApiKey.trim();
+        s.openaiApiKey = sanitizeApiToken(body.openaiApiKey, "OpenAI");
       }
 
       if (body.clearAnthropicKey) s.anthropicApiKey = undefined;
@@ -43,7 +44,7 @@ export async function PUT(request: Request) {
         typeof body.anthropicApiKey === "string" &&
         body.anthropicApiKey.trim()
       ) {
-        s.anthropicApiKey = body.anthropicApiKey.trim();
+        s.anthropicApiKey = sanitizeApiToken(body.anthropicApiKey, "Anthropic");
       }
 
       if (body.geminiModel?.trim()) s.geminiModel = body.geminiModel.trim();
@@ -87,10 +88,9 @@ export async function PUT(request: Request) {
     });
 
     return NextResponse.json({ settings: updated });
-  } catch {
-    return NextResponse.json(
-      { error: "Could not save settings." },
-      { status: 400 }
-    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Could not save settings.";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

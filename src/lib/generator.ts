@@ -15,6 +15,13 @@ import {
   generateGeminiWithFallback,
 } from "./gemini-models";
 import { aiTellPromptRules } from "./ai-tells";
+import {
+  extractFirstJsonObject,
+  providerHttpError,
+  sanitizeApiToken,
+} from "./http-json";
+import { fetchOpenRouterFreeFallbackModels } from "./ai-providers";
+export { providerHttpError };
 
 interface GenerateInput {
   persona: PersonaSlug;
@@ -442,27 +449,22 @@ function extractGeminiSearchSources(
   return searchSources;
 }
 
-export function providerHttpError(
-  providerName: string,
-  status: number,
-  body: string
-): Error {
-  let detail = body.trim() || "no details";
-  try {
-    const parsed = JSON.parse(body) as { error?: { message?: string } | string };
-    const msg =
-      typeof parsed.error === "string" ? parsed.error : parsed.error?.message;
-    if (msg) detail = msg;
-  } catch {
-    // keep raw body
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseChatJsonResponse(rawBody: string, providerName: string, fallbackModel: string) {
+  if (!rawBody.trim()) {
+    throw new Error(`${providerName} returned an empty response body.`);
   }
-  detail = detail.slice(0, 260).replace(/[.\s]*$/, ".");
-  if (status === 401 || status === 403) {
-    return new Error(
-      `${providerName} rejected the API key (HTTP ${status}): ${detail} Check or replace the ${providerName} key in Connections.`
-    );
-  }
-  return new Error(`${providerName} returned HTTP ${status}: ${detail}`);
+  const data = JSON.parse(rawBody) as {
+    model?: string;
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  return {
+    content: data.choices?.[0]?.message?.content || "",
+    model: data.model || fallbackModel,
+  };
 }
 
 async function callOpenAiCompatibleChat(params: {
@@ -473,7 +475,8 @@ async function callOpenAiCompatibleChat(params: {
   userPrompt: string;
   extraHeaders?: Record<string, string>;
   providerName: string;
-}): Promise<string> {
+}): Promise<{ content: string; model: string }> {
+  const cleanKey = sanitizeApiToken(params.apiKey, params.providerName);
   const baseBody = {
     model: params.model,
     temperature: 0.45,
@@ -483,48 +486,133 @@ async function callOpenAiCompatibleChat(params: {
     ],
   };
 
-  let res = await fetch(params.url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${params.apiKey}`,
-      "Content-Type": "application/json",
-      ...(params.extraHeaders || {}),
-    },
-    body: JSON.stringify({
-      ...baseBody,
-      response_format: { type: "json_object" },
-    }),
-  });
+  const send = async (useJsonFormat: boolean) => {
+    const res = await fetch(params.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cleanKey}`,
+        "Content-Type": "application/json",
+        ...(params.extraHeaders || {}),
+      },
+      body: JSON.stringify(
+        useJsonFormat
+          ? { ...baseBody, response_format: { type: "json_object" } }
+          : baseBody
+      ),
+    });
+    const text = await res.text().catch(() => "");
+    return { res, text };
+  };
 
-  if (!res.ok && (res.status === 400 || res.status === 422)) {
-    const errPreview = await res.text().catch(() => "");
-    if (
-      errPreview.toLowerCase().includes("response_format") ||
-      errPreview.toLowerCase().includes("json")
-    ) {
-      res = await fetch(params.url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${params.apiKey}`,
-          "Content-Type": "application/json",
-          ...(params.extraHeaders || {}),
-        },
-        body: JSON.stringify(baseBody),
-      });
-    } else {
-      throw providerHttpError(params.providerName, res.status, errPreview);
+  let attempt = await send(true);
+
+  // Brief retry once on transient upstream 429 / 502 / 503
+  if (
+    !attempt.res.ok &&
+    (attempt.res.status === 429 ||
+      attempt.res.status === 502 ||
+      attempt.res.status === 503)
+  ) {
+    const retryAfterSec = Number(attempt.res.headers.get("retry-after") || "0");
+    const delayMs =
+      retryAfterSec > 0 && retryAfterSec <= 2 ? retryAfterSec * 1000 : 650;
+    await sleep(delayMs);
+    attempt = await send(true);
+  }
+
+  if (
+    !attempt.res.ok &&
+    (attempt.res.status === 400 || attempt.res.status === 422)
+  ) {
+    const lower = attempt.text.toLowerCase();
+    if (lower.includes("response_format") || lower.includes("json")) {
+      attempt = await send(false);
     }
   }
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw providerHttpError(params.providerName, res.status, errText);
+  if (!attempt.res.ok) {
+    throw providerHttpError(
+      params.providerName,
+      attempt.res.status,
+      attempt.text
+    );
   }
 
-  const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+  return parseChatJsonResponse(attempt.text, params.providerName, params.model);
+}
+
+async function callOpenRouterWithFallback(params: {
+  apiKey: string;
+  preferredModel: string;
+  systemPrompt: string;
+  userPrompt: string;
+}): Promise<{ rawJson: string; actualModel: string }> {
+  const cleanKey = sanitizeApiToken(params.apiKey, "OpenRouter");
+  const extraHeaders = {
+    "HTTP-Referer":
+      process.env.NEXT_PUBLIC_SITE_URL || "https://draftledger-eight.vercel.app",
+    "X-Title": "DraftLedger",
   };
-  return data.choices?.[0]?.message?.content || "";
+
+  const candidates = [params.preferredModel];
+  const allowFreePool =
+    params.preferredModel === "openrouter/free" ||
+    params.preferredModel === "openrouter/auto" ||
+    params.preferredModel.endsWith(":free");
+
+  if (allowFreePool) {
+    const backups = await fetchOpenRouterFreeFallbackModels(
+      cleanKey,
+      params.preferredModel,
+      3
+    );
+    for (const b of backups) {
+      if (!candidates.includes(b)) candidates.push(b);
+    }
+  }
+
+  const errors: string[] = [];
+  for (const model of candidates) {
+    try {
+      const { content, model: resolvedModel } = await callOpenAiCompatibleChat({
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: cleanKey,
+        model,
+        systemPrompt: params.systemPrompt,
+        userPrompt: params.userPrompt,
+        providerName: "OpenRouter",
+        extraHeaders,
+      });
+      const jsonObj = extractFirstJsonObject(content);
+      if (!jsonObj) {
+        errors.push(`${model}: returned non-JSON output`);
+        continue;
+      }
+      const parsed = JSON.parse(jsonObj) as ParsedLlmPayload;
+      if (
+        typeof parsed.postText !== "string" ||
+        !Array.isArray(parsed.carouselSlides)
+      ) {
+        errors.push(`${model}: missed postText or carouselSlides fields`);
+        continue;
+      }
+      return { rawJson: jsonObj, actualModel: resolvedModel };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`${model}: ${msg}`);
+      if (msg.includes("rejected the API key")) {
+        throw err;
+      }
+    }
+  }
+
+  const allRateLimited = errors.every((e) => e.includes("429"));
+  if (allRateLimited) {
+    throw new Error(
+      `OpenRouter upstream rate limit (HTTP 429) on ${candidates.join(", ")}. Retry in 30–60s, select another model in Connections, or switch Engine to Built-in Grounded Synthesizer.`
+    );
+  }
+  throw new Error(errors.join(" | "));
 }
 
 async function synthesizeWithLlm(
@@ -575,14 +663,8 @@ async function synthesizeWithLlm(
     if (anthropicKey) providerQueue.push("anthropic");
   }
 
-  // openrouter/free and openrouter/auto pick a model per request; some free models ignore the JSON
-  // format, so try once more (usually a different model) before giving up.
-  const openrouterIdx = providerQueue.indexOf("openrouter");
   const openrouterModelSetting =
     settings?.openrouterModel?.trim() || process.env.OPENROUTER_MODEL || "openrouter/free";
-  if (openrouterIdx >= 0 && openrouterModelSetting.startsWith("openrouter/")) {
-    providerQueue.splice(openrouterIdx + 1, 0, "openrouter");
-  }
 
   if (providerQueue.length === 0) return null;
 
@@ -755,40 +837,37 @@ Synthesize:
           allSources = [...input.sources, ...searchSources];
         }
       } else if (candidateProvider === "openrouter") {
-        usedModel = openrouterModelSetting;
-        rawJson = await callOpenAiCompatibleChat({
-          url: "https://openrouter.ai/api/v1/chat/completions",
+        const result = await callOpenRouterWithFallback({
           apiKey: openrouterKey,
-          model: usedModel,
+          preferredModel: openrouterModelSetting,
           systemPrompt,
           userPrompt,
-          providerName: "OpenRouter",
-          extraHeaders: {
-            "HTTP-Referer":
-              process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3101",
-            "X-Title": "DraftLedger",
-          },
         });
+        rawJson = result.rawJson;
+        usedModel = result.actualModel;
       } else if (candidateProvider === "openai") {
-        usedModel =
+        const requestedOpenAi =
           settings?.openaiModel?.trim() || process.env.OPENAI_MODEL || "gpt-4o";
-        rawJson = await callOpenAiCompatibleChat({
+        const result = await callOpenAiCompatibleChat({
           url: "https://api.openai.com/v1/chat/completions",
           apiKey: openAiKey,
-          model: usedModel,
+          model: requestedOpenAi,
           systemPrompt,
           userPrompt,
           providerName: "OpenAI",
         });
+        rawJson = result.content;
+        usedModel = result.model;
       } else if (candidateProvider === "anthropic") {
         usedModel =
           settings?.anthropicModel?.trim() ||
           process.env.ANTHROPIC_MODEL ||
           "claude-opus-5-5";
+        const cleanAnthropicKey = sanitizeApiToken(anthropicKey, "Anthropic");
         const res = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: {
-            "x-api-key": anthropicKey,
+            "x-api-key": cleanAnthropicKey,
             "anthropic-version": "2023-06-01",
             "Content-Type": "application/json",
           },
@@ -826,12 +905,12 @@ Synthesize:
       if (!rawJson.trim()) {
         throw new Error(`${PROVIDER_LABELS[candidateProvider]} returned an empty response.`);
       }
-      const match = rawJson.match(/\{[\s\S]*\}/);
-      if (!match) {
+      const jsonText = extractFirstJsonObject(rawJson);
+      if (!jsonText) {
         throw new Error(`${PROVIDER_LABELS[candidateProvider]} returned an unexpected non-JSON response.`);
       }
       try {
-        parsed = JSON.parse(match[0]) as ParsedLlmPayload;
+        parsed = JSON.parse(jsonText) as ParsedLlmPayload;
       } catch {
         throw new Error(`${PROVIDER_LABELS[candidateProvider]} returned malformed JSON.`);
       }

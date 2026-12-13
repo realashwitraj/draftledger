@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { sweepDueScheduledDraftsWithReport, type SweepResult } from "@/lib/scheduler";
 import { listScheduledWorkspaces, readDb, runInWorkspace } from "@/lib/store";
 
+export const maxDuration = 60;
+
 // Vercel Cron (Bearer CRON_SECRET, no cookie) sweeps every workspace with scheduled posts.
 // The Studio's "Run due posts now" button (has the visitor cookie) sweeps only its own.
 async function handle(request: Request) {
