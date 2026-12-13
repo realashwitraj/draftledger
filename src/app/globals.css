@@ -781,6 +781,17 @@ textarea::placeholder {
   /* Each spot swaps in its own entrance; the sway keeps running underneath every jump. */
   --tt-anim: tt-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, tt-sway 4.6s ease-in-out 700ms infinite alternate;
   --pop-scale: 1.28;
+  --tt-rest-shadow: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.24));
+  --tt-pop-shadow:
+    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.44))
+    drop-shadow(0 6px 18px color-mix(in srgb, currentColor 24%, transparent));
+}
+
+:root[data-theme="light"] .tt {
+  --tt-rest-shadow: drop-shadow(0 3px 6px rgba(29, 24, 18, 0.12));
+  --tt-pop-shadow:
+    drop-shadow(0 10px 14px rgba(29, 24, 18, 0.18))
+    drop-shadow(0 4px 10px color-mix(in srgb, currentColor 16%, transparent));
 }
 
 .tt-hit {
@@ -816,7 +827,7 @@ textarea::placeholder {
   /* At rest each spot waits behind/beside its edge (--rest); interacting brings it forward (--shown) and scales out toward the viewer. */
   translate: 0 var(--rest, 0%);
   scale: 1;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22));
+  filter: var(--tt-rest-shadow);
   will-change: transform, scale, filter;
   transition:
     translate 520ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -841,18 +852,14 @@ textarea::placeholder {
 .tt-hit:is(:focus-visible, [aria-expanded="true"]) .tt-body {
   translate: 0 var(--shown, 0%);
   scale: var(--pop-scale, 1.28);
-  filter:
-    drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-    drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
+  filter: var(--tt-pop-shadow);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tt-hit:hover .tt-body {
     translate: 0 var(--shown, 0%);
     scale: var(--pop-scale, 1.28);
-    filter:
-      drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-      drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
+    filter: var(--tt-pop-shadow);
   }
 }
 
@@ -867,9 +874,7 @@ textarea::placeholder {
   12% { transform: perspective(520px) translate3d(0, 9%, 0) scale(1.12, 0.84); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
   38% {
     transform: perspective(520px) translate3d(0, -54%, 0) rotateX(-9deg) scale(0.96, 1.08);
-    filter:
-      drop-shadow(0 28px 30px rgba(0, 0, 0, 0.52))
-      drop-shadow(0 12px 26px color-mix(in srgb, currentColor 30%, transparent));
+    filter: var(--tt-pop-shadow);
     animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.45);
   }
   68% { transform: perspective(520px) translate3d(0, 3%, 0) rotateX(3deg) scale(1.1, 0.88); animation-timing-function: ease-out; }
@@ -883,51 +888,37 @@ textarea::placeholder {
   8% { transform: perspective(520px) translate3d(0, 10%, 0) scale(1.12, 0.84); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
   23% {
     transform: perspective(520px) translate3d(0, -56%, 0) rotateX(-10deg) scale(1.14, 1.24);
-    filter:
-      drop-shadow(0 30px 32px rgba(0, 0, 0, 0.52))
-      drop-shadow(0 14px 28px color-mix(in srgb, currentColor 32%, transparent));
+    filter: var(--tt-pop-shadow);
     animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.45);
   }
   34% {
     transform: perspective(520px) translate3d(0, calc(var(--shown, 14%) - var(--rest, 0%)), 0) rotateX(4deg) scale(calc(var(--pop-scale, 1.32) * 1.08), calc(var(--pop-scale, 1.32) * 0.88));
-    filter:
-      drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-      drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
+    filter: var(--tt-pop-shadow);
     animation-timing-function: ease-out;
+  }
+  42%, 52%, 63% {
+    filter: var(--tt-pop-shadow);
   }
   42% {
     transform: perspective(520px) translate3d(0, calc(var(--shown, 14%) - var(--rest, 0%)), 0) scale(var(--pop-scale, 1.32));
-    filter:
-      drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-      drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
     animation-timing-function: ease-in-out;
   }
   52% {
     transform: perspective(520px) translate3d(0, calc(var(--shown, 14%) - var(--rest, 0%) - 2%), 0) rotate(-4deg) scale(var(--pop-scale, 1.32));
-    filter:
-      drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-      drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
     animation-timing-function: ease-in-out;
   }
   63% {
     transform: perspective(520px) translate3d(0, calc(var(--shown, 14%) - var(--rest, 0%) - 2%), 0) rotate(4deg) scale(var(--pop-scale, 1.32));
-    filter:
-      drop-shadow(0 24px 26px rgba(0, 0, 0, 0.5))
-      drop-shadow(0 10px 24px color-mix(in srgb, currentColor 28%, transparent));
     animation-timing-function: ease-in-out;
   }
   72% {
     transform: perspective(520px) translate3d(0, calc(var(--shown, 14%) - var(--rest, 0%) + 6%), 0) scale(calc(var(--pop-scale, 1.32) * 1.07), calc(var(--pop-scale, 1.32) * 0.89));
-    filter:
-      drop-shadow(0 22px 24px rgba(0, 0, 0, 0.48))
-      drop-shadow(0 8px 20px color-mix(in srgb, currentColor 26%, transparent));
+    filter: var(--tt-pop-shadow);
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
   }
   83% {
     transform: perspective(520px) translate3d(0, -50%, 0) rotateX(8deg) scale(1.1, 1.2);
-    filter:
-      drop-shadow(0 26px 28px rgba(0, 0, 0, 0.48))
-      drop-shadow(0 10px 22px color-mix(in srgb, currentColor 28%, transparent));
+    filter: var(--tt-pop-shadow);
     animation-timing-function: ease-in;
   }
   93% {
@@ -1303,19 +1294,42 @@ textarea::placeholder {
   }
 }
 
-/* The corner totem peeks up from the bottom edge, and from behind the phone's sticky bar. */
+/* The corner totem rests directly on the viewport bottom edge (and sits atop mobile's sticky bar only below 640px). */
 .tt-dock {
   position: fixed;
   z-index: 15;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: 0;
-  width: 86px;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: 80px;
   transition:
+    bottom 280ms var(--ease-out),
     translate 420ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 260ms ease;
   --rest: 22%;
-  --shown: -6%;
-  --pop-scale: 1.22;
+  --shown: 0%;
+  --pop-scale: 1.14;
+  --tt-rest-shadow: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.14));
+  --tt-pop-shadow: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.18));
+}
+
+:root[data-theme="light"] .tt-dock {
+  --tt-rest-shadow: drop-shadow(0 2px 4px rgba(29, 24, 18, 0.1));
+  --tt-pop-shadow: drop-shadow(0 5px 10px rgba(29, 24, 18, 0.14));
+}
+
+@media (min-width: 1024px) {
+  .tt-dock {
+    right: max(22px, env(safe-area-inset-right, 0px));
+    width: 88px;
+  }
+}
+
+.tt-dock .tt-body {
+  transform-origin: 50% 100%;
+}
+
+.tt-dock .tt-bubble {
+  bottom: calc(100% + 18px);
 }
 
 .tt-dock[data-pending] {
@@ -1326,14 +1340,6 @@ textarea::placeholder {
   --rest: 26%;
 }
 
-.tt-dock .tt-clip {
-  overflow: hidden;
-  padding-top: 85%;
-  margin-top: -85%;
-  padding-inline: 28px;
-  margin-inline: -28px;
-}
-
 .tt-dock[data-hidden],
 .tt-dock[data-pending] {
   translate: 0 180%;
@@ -1341,8 +1347,14 @@ textarea::placeholder {
   pointer-events: none;
 }
 
-body:has([data-sticky-cta]) .tt-dock {
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+@media (max-width: 639px) {
+  .tt-dock {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: 72px;
+  }
+  body:has([data-sticky-cta]) .tt-dock {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
