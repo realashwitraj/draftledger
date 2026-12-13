@@ -778,17 +778,17 @@ textarea::placeholder {
   /* Each spot swaps in its own entrance; the sway keeps running underneath every jump. */
   --tt-anim: tt-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both, tt-sway 4.6s ease-in-out 700ms infinite alternate;
   --pop-scale: 1.28;
-  --tt-rest-shadow: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.24));
+  --tt-rest-shadow: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.22));
   --tt-pop-shadow:
-    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.44))
-    drop-shadow(0 6px 18px color-mix(in srgb, currentColor 24%, transparent));
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.34))
+    drop-shadow(0 2px 6px color-mix(in srgb, currentColor 18%, transparent));
 }
 
 :root[data-theme="light"] .tt {
-  --tt-rest-shadow: drop-shadow(0 3px 6px rgba(29, 24, 18, 0.12));
+  --tt-rest-shadow: drop-shadow(0 2px 4px rgba(29, 24, 18, 0.1));
   --tt-pop-shadow:
-    drop-shadow(0 10px 14px rgba(29, 24, 18, 0.18))
-    drop-shadow(0 4px 10px color-mix(in srgb, currentColor 16%, transparent));
+    drop-shadow(0 3px 5px rgba(29, 24, 18, 0.16))
+    drop-shadow(0 2px 4px color-mix(in srgb, currentColor 12%, transparent));
 }
 
 .tt-hit {
@@ -819,7 +819,7 @@ textarea::placeholder {
   width: 100%;
   height: auto;
   overflow: visible;
-  transform-origin: 50% 88%;
+  transform-origin: 50% 98%;
   pointer-events: auto;
   /* At rest each spot waits behind/beside its edge (--rest); interacting brings it forward (--shown) and scales out toward the viewer. */
   translate: 0 var(--rest, 0%);
@@ -1141,17 +1141,17 @@ textarea::placeholder {
   transform: scale(0.97);
 }
 
-/* Home spots: peeking from behind the hero or sky-band horizon, then leaping over it to pop out toward the viewer. */
+/* Home spots: peek behind the curved horizon edge at rest, and vault onto its rim (--shown: 0%) when popped. */
 .tt-horizon {
-  --tw: clamp(84px, 8vw, 106px);
+  --tw: clamp(82px, 7.6vw, 102px);
   /* auto (and no transform/translate on the wrapper) so .tt-hit and .tt-bubble share .hz-stage's stacking context with .hz-horizon (z-index: 3). */
   z-index: auto;
-  left: calc(36% - var(--tw) * 0.5);
-  bottom: calc(var(--horizon-h) * 0.96 - var(--tw) * 0.44);
+  left: calc(49% - var(--tw) * 0.5);
+  bottom: calc(var(--horizon-h) - 2px);
   width: var(--tw);
-  --rest: 0%;
-  --shown: 14%;
-  --pop-scale: 1.3;
+  --rest: 30%;
+  --shown: 0%;
+  --pop-scale: 1.24;
   --tt-anim: tt-peek 660ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both, tt-sway 4.6s ease-in-out 1s infinite alternate;
 }
 
@@ -1159,9 +1159,10 @@ textarea::placeholder {
   .tt-horizon {
     --tw: clamp(98px, 8vw, 128px);
     left: calc(49% - var(--tw) * 0.5);
-    bottom: calc(var(--horizon-h) * 0.99 - var(--tw) * 0.44);
-    --shown: 16%;
-    --pop-scale: 1.34;
+    bottom: calc(var(--horizon-h) - 2px);
+    --rest: 30%;
+    --shown: 0%;
+    --pop-scale: 1.28;
   }
 }
 
@@ -1169,12 +1170,13 @@ textarea::placeholder {
   --tw: clamp(92px, 7.4vw, 124px);
   /* No z-index on the wrapper, so the figure can sit behind the horizon while jumping in front of it on demand. */
   z-index: auto;
-  right: max(4vw, 20px);
-  bottom: calc(var(--horizon-h) * 0.84 - var(--tw) * 0.36);
+  left: calc(90% - var(--tw) * 0.5);
+  right: auto;
+  bottom: calc(var(--horizon-h) * 0.846 - 2px);
   width: var(--tw);
-  --rest: 0%;
-  --shown: 10%;
-  --pop-scale: 1.32;
+  --rest: 28%;
+  --shown: 0%;
+  --pop-scale: 1.24;
   --tt-anim: tt-peek 660ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both, tt-sway 4.6s ease-in-out 1s infinite alternate;
 }
 
@@ -1236,8 +1238,8 @@ textarea::placeholder {
 
 :is(.tt-horizon, .tt-band) .tt-bubble {
   z-index: 20;
-  /* Clear of the hat even when Tally is scaled out forward. */
-  bottom: calc(100% + 14px + var(--tw) * 0.22);
+  /* Clear of the hat even when Tally is scaled out forward from the horizon rim. */
+  bottom: calc(100% + 12px + var(--tw) * 0.34);
 }
 
 .tt-horizon .tt-bubble {
@@ -1261,8 +1263,11 @@ textarea::placeholder {
 }
 
 @media (min-width: 1024px) and (max-width: 1279px) {
+  .hz-post {
+    width: min(26rem, 86%);
+  }
   .tt-horizon .tt-bubble {
-    left: 24px;
+    left: 16px;
     transform-origin: 24px 100%;
   }
   .tt-horizon .tt-bubble::after {
@@ -1274,20 +1279,21 @@ textarea::placeholder {
 @media (max-width: 1023px) {
   .tt-horizon {
     --tw: 72px;
-    left: auto;
-    right: 6%;
-    bottom: calc(var(--horizon-h) * 0.84 - var(--tw) * 0.34);
-    --shown: -4%;
-    --pop-scale: 1.22;
+    left: calc(85% - var(--tw) * 0.5);
+    right: auto;
+    bottom: calc(var(--horizon-h) * 0.884 - 2px);
+    --rest: 28%;
+    --shown: 0%;
+    --pop-scale: 1.2;
   }
-  .tt-horizon .tt-bubble {
+  :is(.tt-horizon, .tt-band) .tt-bubble {
     left: auto;
     right: calc(100% + 14px);
     bottom: 8px;
     width: min(264px, calc(100vw - 122px));
     transform-origin: 100% calc(100% - 22px);
   }
-  .tt-horizon .tt-bubble::after {
+  :is(.tt-horizon, .tt-band) .tt-bubble::after {
     left: 100%;
     right: auto;
     top: auto;
@@ -1298,10 +1304,12 @@ textarea::placeholder {
   }
   .tt-band {
     --tw: 72px;
-    right: 6%;
-    bottom: calc(var(--horizon-h) * 0.84 - var(--tw) * 0.34);
-    --shown: -4%;
-    --pop-scale: 1.22;
+    left: calc(85% - var(--tw) * 0.5);
+    right: auto;
+    bottom: calc(var(--horizon-h) * 0.884 - 2px);
+    --rest: 26%;
+    --shown: 0%;
+    --pop-scale: 1.2;
   }
   .hz-band {
     padding-bottom: calc(var(--horizon-h) + 64px);
@@ -1372,7 +1380,7 @@ textarea::placeholder {
   body:has([data-sticky-cta]) .tt-dock {
     bottom: calc(56px + max(12px, env(safe-area-inset-bottom, 0px)));
     --rest: 12%;
-    --shown: -2%;
+    --shown: 0%;
   }
   body:has([data-sticky-cta]) .tt-dock[data-mood="sleep"] {
     --rest: 15%;
@@ -1488,7 +1496,7 @@ textarea::placeholder {
     pointer-events: none;
   }
   .hz-post {
-    bottom: calc(var(--horizon-h) + clamp(86px, 14svh, 132px));
+    bottom: calc(var(--horizon-h) + clamp(106px, 15svh, 140px));
     width: min(30rem, calc(100vw - 32px));
     opacity: clamp(0, calc(var(--pp) * 1.65), 1);
     transform: translate(-50%, calc((1 - var(--pp)) * 52px)) scale(calc(0.96 + 0.04 * var(--pp)));
