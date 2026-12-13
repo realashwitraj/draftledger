@@ -23,17 +23,40 @@ export function Manifesto() {
     if (!track) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
-    const update = () => {
-      frame = 0;
+    let targetP = 0;
+    let curP = 0;
+    let lastT = 0;
+    const readTarget = () => {
       const rect = track.getBoundingClientRect();
       const travel = rect.height - window.innerHeight;
-      const p = reduce.matches ? 1 : travel > 0 ? Math.min(1, Math.max(0, -rect.top / travel)) : 1;
-      track.style.setProperty("--p", p.toFixed(4));
+      targetP = reduce.matches ? 1 : travel > 0 ? Math.min(1, Math.max(0, -rect.top / travel)) : 1;
+    };
+    const tick = (now: number) => {
+      frame = 0;
+      if (reduce.matches) {
+        curP = targetP = 1;
+        lastT = 0;
+      } else {
+        const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+        lastT = now;
+        const alpha = 1 - Math.exp(-14 * dt);
+        curP += (targetP - curP) * alpha;
+        if (Math.abs(targetP - curP) < 0.0002) {
+          curP = targetP;
+          lastT = 0;
+        } else {
+          frame = requestAnimationFrame(tick);
+        }
+      }
+      track.style.setProperty("--p", curP.toFixed(4));
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      readTarget();
+      if (!frame) frame = requestAnimationFrame(tick);
     };
-    update();
+    readTarget();
+    curP = targetP;
+    track.style.setProperty("--p", curP.toFixed(4));
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     reduce.addEventListener("change", schedule);

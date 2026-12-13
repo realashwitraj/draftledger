@@ -55,6 +55,11 @@ export function startHeroScene(
   let my = 0;
   let tmx = 0;
   let tmy = 0;
+  let lastSetMx = 0;
+  let lastSetMy = 0;
+
+  const horizonEl = stage.querySelector(".hz-horizon");
+  const cardEls = Array.from(stage.querySelectorAll(".hz-card-in"));
 
   const readColors = () => {
     accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || accent;
@@ -82,18 +87,30 @@ export function startHeroScene(
       last = 0;
       return;
     }
-    const dt = Math.min(50, now - (last || now));
+    const dt = Math.min(34, now - (last || now));
     last = now;
     const p = readP();
 
-    // Pointer parallax, eased so the cards drift rather than snap.
-    mx += (tmx - mx) * 0.06;
-    my += (tmy - my) * 0.06;
-    stage.style.setProperty("--mx", mx.toFixed(3));
-    stage.style.setProperty("--my", my.toFixed(3));
+    // Pointer parallax, frame-rate-independently eased so cards drift rather than snap.
+    const ptrEase = 1 - Math.exp(-0.008 * dt);
+    mx += (tmx - mx) * ptrEase;
+    my += (tmy - my) * ptrEase;
 
+    // Read all DOM geometry before mutating CSS variables on the stage to avoid forced layout thrash.
     const origin = canvas.getBoundingClientRect();
     if (Math.abs(origin.width - w) > 1 || Math.abs(origin.height - h) > 1) resize();
+    const hz = boxOf(horizonEl, origin);
+    const sources = cardEls.map((el) => boxOf(el, origin));
+    const postEl = stage.querySelector(".hz-post-body");
+    const post = boxOf(postEl, origin);
+
+    if (Math.abs(mx - lastSetMx) > 0.001 || Math.abs(my - lastSetMy) > 0.001) {
+      lastSetMx = mx;
+      lastSetMy = my;
+      stage.style.setProperty("--mx", mx.toFixed(3));
+      stage.style.setProperty("--my", my.toFixed(3));
+    }
+
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = light ? "source-over" : "lighter";
     ctx.fillStyle = accent;
@@ -111,7 +128,6 @@ export function startHeroScene(
     }
 
     // Orbit rings around the horizon, each with a small satellite.
-    const hz = boxOf(stage.querySelector(".hz-horizon"), origin);
     if (hz) {
       const cx = hz.x + hz.w / 2;
       const cy = hz.y + hz.h;
@@ -137,9 +153,6 @@ export function startHeroScene(
       }
     }
 
-    // One entry per card in DOM order; hidden cards (narrow screens) stay null.
-    const sources = Array.from(stage.querySelectorAll(".hz-card-in"), (el) => boxOf(el, origin));
-    const post = boxOf(stage.querySelector(".hz-post-body"), origin);
     if (!post) return;
     const story = readStory();
 

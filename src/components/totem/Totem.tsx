@@ -259,14 +259,18 @@ export function TotemHome({
     const el = rootRef.current;
     if (!el) return;
     let counted = false;
-    const io = new IntersectionObserver(([e]) => {
-      const vis = e.isIntersecting;
+    const sync = (vis: boolean) => {
       setInView(vis);
       if (vis !== counted) {
         counted = vis;
-        totem.set({ homes: totem.get().homes + (vis ? 1 : -1) });
+        totem.set({ homes: Math.max(0, totem.get().homes + (vis ? 1 : -1)) });
       }
-    });
+    };
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      sync(true);
+    }
+    const io = new IntersectionObserver(([e]) => sync(e.isIntersecting));
     io.observe(el);
     const initialHop = window.setTimeout(() => {
       const s = totem.get();
@@ -275,7 +279,7 @@ export function TotemHome({
     return () => {
       window.clearTimeout(initialHop);
       io.disconnect();
-      if (counted) totem.set({ homes: totem.get().homes - 1 });
+      if (counted) totem.set({ homes: Math.max(0, totem.get().homes - 1) });
     };
   }, [rootRef, play]);
 
@@ -327,11 +331,21 @@ export function TotemDock() {
   const { open, dnd, homes } = useTotem();
   // The corner one hops out less often: it sits beside whatever you are reading.
   const { rootRef, play, onClick } = useTotemInstance(tips.length, 16000, 28000);
+  const [dockReady, setDockReady] = useState(false);
   const bubbleId = useId();
-  const hidden = homes > 0;
+  const hidden = !dockReady || homes > 0;
 
   useEffect(() => {
     totem.loadDnd();
+    let f1 = 0;
+    let f2 = 0;
+    f1 = requestAnimationFrame(() => {
+      f2 = requestAnimationFrame(() => setDockReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(f1);
+      cancelAnimationFrame(f2);
+    };
   }, []);
 
   // Close any tip and start the tip count again on a new page.
@@ -386,6 +400,7 @@ export function TotemDock() {
       ref={rootRef}
       className="tt tt-dock"
       data-mood={moodOf(open, dnd)}
+      data-pending={!dockReady || undefined}
       data-hidden={hidden || undefined}
       inert={hidden || undefined}
       style={{ "--tint": tintFor(path) } as CSSProperties}

@@ -23,20 +23,42 @@ export function CloseBand({
     const word = wordRef.current;
     if (!band || !word || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let frame = 0;
-    let x = 0;
-    let y = 0;
-    const paint = () => {
+    let tx = 0;
+    let ty = 0;
+    let sx = 0;
+    let sy = 0;
+    let hasMoved = false;
+    let lastT = 0;
+    const paint = (now: number) => {
       frame = 0;
+      if (!hasMoved) {
+        sx = tx;
+        sy = ty;
+        hasMoved = true;
+      } else {
+        const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+        lastT = now;
+        const alpha = 1 - Math.exp(-14 * dt);
+        sx += (tx - sx) * alpha;
+        sy += (ty - sy) * alpha;
+        if (Math.hypot(tx - sx, ty - sy) > 0.35) {
+          frame = requestAnimationFrame(paint);
+        } else {
+          sx = tx;
+          sy = ty;
+          lastT = 0;
+        }
+      }
       const b = band.getBoundingClientRect();
       const w = word.getBoundingClientRect();
-      band.style.setProperty("--sx", `${x - b.left}px`);
-      band.style.setProperty("--sy", `${y - b.top}px`);
-      word.style.setProperty("--wx", `${x - w.left}px`);
-      word.style.setProperty("--wy", `${y - w.top}px`);
+      band.style.setProperty("--sx", `${sx - b.left}px`);
+      band.style.setProperty("--sy", `${sy - b.top}px`);
+      word.style.setProperty("--wx", `${sx - w.left}px`);
+      word.style.setProperty("--wy", `${sy - w.top}px`);
     };
     const onMove = (e: PointerEvent) => {
-      x = e.clientX;
-      y = e.clientY;
+      tx = e.clientX;
+      ty = e.clientY;
       if (!frame) frame = requestAnimationFrame(paint);
     };
     band.addEventListener("pointermove", onMove);
