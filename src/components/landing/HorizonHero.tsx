@@ -155,11 +155,11 @@ export function HorizonHero() {
         <TotemHome tint={TOTEM_TINTS[story]} className="tt-horizon" introduce />
         <div className="hz-horizon" aria-hidden="true" />
 
-        <div className="pointer-events-none relative mx-auto grid h-full w-full max-w-6xl grid-rows-[auto_minmax(0,1fr)] px-[max(16px,env(safe-area-inset-left,0px))] pt-[72px] sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1 lg:gap-10 lg:pt-16 xl:max-w-[88rem] xl:px-16">
-          <div className="hz-hero-copy pointer-events-none relative z-[4] self-start pb-3 sm:self-center sm:pb-6 lg:pb-[calc(var(--horizon-h)+3.5rem)] xl:pb-[var(--horizon-h)] [&>*]:pointer-events-auto">
+        <div className="pointer-events-none relative mx-auto grid h-full w-full max-w-6xl grid-rows-[auto_minmax(0,1fr)] px-[max(16px,env(safe-area-inset-left,0px))] pt-[78px] sm:px-8 sm:pt-[92px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1 lg:gap-10 lg:pt-24 xl:max-w-[88rem] xl:px-16">
+          <div className="hz-hero-copy pointer-events-none relative z-[4] self-start pb-2 sm:pb-5 lg:my-auto lg:self-auto lg:pb-[calc(var(--horizon-h)+1.25rem)] xl:pb-[calc(var(--horizon-h)+2rem)] [&>*]:pointer-events-auto">
             <h1
               id="hero-title"
-              className="font-serif text-[clamp(2.25rem,5.2vw,4.25rem)] leading-[1.02] tracking-[-0.035em] text-foreground"
+              className="font-serif text-[2.1rem] leading-[1.02] tracking-[-0.035em] text-foreground sm:text-[clamp(2.25rem,5.2vw,4.25rem)]"
             >
               <span className="sr-only">LinkedIn posts written from your own files.</span>
               <span aria-hidden="true">
@@ -182,16 +182,16 @@ export function HorizonHero() {
                 </span>
               </span>
             </h1>
-            <p className="hz-rise mt-4 max-w-[34rem] text-base leading-relaxed text-muted sm:mt-6 sm:text-lg">
+            <p className="hz-rise mt-3 max-w-[34rem] text-[15px] leading-[1.48] text-muted sm:mt-6 sm:text-lg sm:leading-relaxed">
               Drop in call notes, PDFs, voice memos or links, and add your own
               take. DraftLedger writes the post, a PDF carousel and an
               infographic, and shows the source behind every sentence before
               you approve anything.
             </p>
-            <div className="hz-rise mt-5 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-3" style={{ "--d": "120ms" } as CSSProperties}>
+            <div className="hz-rise mt-4 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-3" style={{ "--d": "120ms" } as CSSProperties}>
               <Link
                 href="/app"
-                className="btn-press btn-shine inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-ink"
+                className="btn-press btn-shine inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-ink sm:min-h-12"
               >
                 Open the Studio
               </Link>
@@ -199,7 +199,7 @@ export function HorizonHero() {
                 href={SITE_CONFIG.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-press inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-5 text-sm font-medium text-foreground hover:border-rule"
+                className="btn-press inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-5 text-sm font-medium text-foreground hover:border-rule sm:min-h-12"
               >
                 Read the code on GitHub
               </a>

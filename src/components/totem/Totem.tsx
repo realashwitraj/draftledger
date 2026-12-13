@@ -69,7 +69,7 @@ function TotemFigure({ tint }: { tint: string }) {
   );
 }
 
-const INTRO_KEY = "draftledger-totem-intro";
+const INTRO_KEY = "draftledger-totem-intro-v2";
 const INTRO_SHOW_MS = 14000;
 const INTRO =
   "Hi, I'm Tally, DraftLedger's guide. I check that every line you post has a source behind it. I'll share a tip now and then; click me any time.";
@@ -117,6 +117,8 @@ function bubbleCoversControl() {
   if (!b) return false;
   return Array.from(document.querySelectorAll<HTMLElement>("a, button, input, textarea, select")).some((el) => {
     if (el.closest(".tt")) return false;
+    const style = window.getComputedStyle(el);
+    if (style.pointerEvents === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right;
   });
@@ -299,21 +301,27 @@ export function TotemHome({
           if (sNow.dnd || sNow.open || document.hidden || window.scrollY > 160) return;
           try {
             if (sessionStorage.getItem(INTRO_KEY)) return;
-            sessionStorage.setItem(INTRO_KEY, "1");
           } catch {
             return;
           }
           totem.set({ open: true, intro: true, tip: -1 });
           afterLayout(() => {
-            if (totem.get().intro && bubbleCoversControl()) totem.set({ open: false, intro: false });
+            if (!totem.get().intro) return;
+            if (bubbleCoversControl()) {
+              totem.set({ open: false, intro: false });
+              return;
+            }
+            try {
+              sessionStorage.setItem(INTRO_KEY, "1");
+            } catch {}
           });
           closeTimer = window.setTimeout(() => {
             const s2 = totem.get();
             if (!s2.intro || document.querySelector(".tt:hover, .tt:focus-within")) return;
             totem.set({ open: false, intro: false });
           }, INTRO_SHOW_MS);
-        }, 500);
-      }, 850);
+        }, 420);
+      }, 550);
     } else {
       initialHop = window.setTimeout(() => {
         const s = totem.get();
