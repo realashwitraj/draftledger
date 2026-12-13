@@ -84,7 +84,6 @@ body {
 
 main {
   position: relative;
-  z-index: 1;
 }
 
 .skip-link {
@@ -331,12 +330,12 @@ textarea::placeholder {
   --tint-3: #d4e5c6;
   --tint-4: #cbdff0;
   --card-shadow: 0 18px 36px -20px rgba(90, 60, 20, 0.35);
-  --sun-core: #fff4d4;
+  --sun-core: rgba(255, 246, 222, 0.78);
   --sun-mid: rgba(247, 150, 70, 0.5);
   --glow: rgba(234, 88, 12, 0.24);
   --grain: 0.05;
-  --cloud: rgba(255, 255, 255, 0.85);
-  --ray: rgba(255, 255, 255, 0.38);
+  --cloud: rgba(255, 252, 245, 0.42);
+  --ray: rgba(255, 255, 255, 0.24);
 }
 
 /* ---------- Landing: horizon hero (scroll-scrubbed, --p 0..1 set by HorizonHero) ---------- */
@@ -467,6 +466,9 @@ textarea::placeholder {
 }
 
 .hz-card {
+  --x: var(--dx, 50);
+  --y: var(--dy, 50);
+  --r: var(--dr, 0);
   position: absolute;
   left: calc(var(--x) * 1%);
   top: calc(var(--y) * 1%);
@@ -684,12 +686,6 @@ textarea::placeholder {
   bottom: calc(var(--horizon-h) - 6px);
   width: min(30rem, 92%);
   transform: translate(-50%, 0);
-}
-
-@media (max-width: 1023px) {
-  .hz-post {
-    transform: translate(-50%, calc((1 - var(--pp)) * 115%));
-  }
 }
 
 .hz-cite {
@@ -1364,8 +1360,16 @@ textarea::placeholder {
     right: max(12px, env(safe-area-inset-right, 0px));
     width: 72px;
   }
+  .tt-dock[data-mood="talk"] {
+    z-index: 25;
+  }
   body:has([data-sticky-cta]) .tt-dock {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(56px + max(12px, env(safe-area-inset-bottom, 0px)));
+    --rest: 12%;
+    --shown: -2%;
+  }
+  body:has([data-sticky-cta]) .tt-dock[data-mood="sleep"] {
+    --rest: 15%;
   }
 }
 
@@ -1465,15 +1469,78 @@ textarea::placeholder {
     height: 180svh;
   }
   .hz-stage {
-    --horizon-h: 14svh;
+    --horizon-h: 13svh;
+    --pp: clamp(0, calc((var(--p) - 0.30) / 0.54), 1);
+  }
+  .hz-hero-copy {
+    opacity: clamp(0, calc(1 - max(0, var(--p) - 0.04) * 3.85), 1);
+    transform: translateY(calc(max(0, var(--p) - 0.04) * -32px));
+    will-change: opacity, transform;
+  }
+  .hz-stage[data-post-phase="true"] .hz-hero-copy,
+  .hz-stage[data-post-phase="true"] .hz-hero-copy * {
+    pointer-events: none;
+  }
+  .hz-post {
+    bottom: calc(var(--horizon-h) + clamp(86px, 14svh, 132px));
+    width: min(30rem, calc(100vw - 32px));
+    opacity: clamp(0, calc(var(--pp) * 1.65), 1);
+    transform: translate(-50%, calc((1 - var(--pp)) * 52px)) scale(calc(0.96 + 0.04 * var(--pp)));
+    will-change: transform, opacity;
+  }
+  .hz-stage:not([data-post-phase="true"]) .hz-post {
+    pointer-events: none;
   }
   .hz-card[data-wide] {
     display: none;
   }
-  .hz-sun {
-    left: 76%;
-    top: calc(12% + var(--p) * 30%);
+  .hz-card {
+    opacity: clamp(0, calc(1 - var(--p) * 2.2), 1);
   }
+  .hz-scene > .hz-card:nth-child(1) { --x: 27; --y: 22; --r: -4; }
+  .hz-scene > .hz-card:nth-child(2) { --x: 72; --y: 16; --r: 4; }
+  .hz-scene > .hz-card:nth-child(5) { --x: 42; --y: 48; --r: 2; }
+  .hz-clouds {
+    opacity: 0.6;
+  }
+  .hz-clouds span:nth-child(1) { top: 6%; }
+  .hz-clouds span:nth-child(3) { top: 68%; }
+  .hz-clouds span:nth-child(2),
+  .hz-clouds span:nth-child(4) {
+    display: none;
+  }
+  .hz-sun {
+    left: 78%;
+    top: calc(12% + var(--p) * 28%);
+  }
+}
+
+@media (max-width: 639px) {
+  .hz-sun {
+    left: 84%;
+    top: calc(10% + var(--p) * 24%);
+    width: min(52vw, 14rem);
+    opacity: 0.85;
+  }
+  .hz-card-in {
+    gap: 8px;
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .hz-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+  .hz-card-in > span:last-child > span:first-child {
+    font-size: 11.5px;
+  }
+  .hz-card-in > span:last-child > span:last-child {
+    font-size: 10.5px;
+  }
+  .hz-scene > .hz-card:nth-child(1) { --x: 32; --y: 31; --r: -3; }
+  .hz-scene > .hz-card:nth-child(2) { --x: 72; --y: 13; --r: 3; }
+  .hz-scene > .hz-card:nth-child(5) { --x: 37; --y: 57; --r: 2; }
 }
 
 /* ---------- Landing: persona arc ---------- */
@@ -1535,6 +1602,22 @@ textarea::placeholder {
 @media (prefers-reduced-motion: reduce) {
   .hz-track {
     height: auto;
+  }
+  .hz-hero-copy {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  @media (max-width: 1023px) {
+    .hz-post {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      transform: none;
+      opacity: 1;
+      margin: 1.5rem auto 0;
+      pointer-events: auto;
+    }
   }
   .hz-card {
     display: none;
@@ -1603,7 +1686,7 @@ textarea::placeholder {
 
 .mf-w {
   --lit: clamp(0, calc(var(--p) * var(--n) * 1.25 - var(--i)), 1);
-  opacity: calc(0.14 + 0.86 * var(--lit));
+  opacity: calc(0.36 + 0.64 * var(--lit));
   transition: opacity 220ms var(--ease-out);
 }
 

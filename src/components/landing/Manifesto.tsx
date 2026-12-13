@@ -29,7 +29,9 @@ export function Manifesto() {
     const readTarget = () => {
       const rect = track.getBoundingClientRect();
       const travel = rect.height - window.innerHeight;
-      targetP = reduce.matches ? 1 : travel > 0 ? Math.min(1, Math.max(0, -rect.top / travel)) : 1;
+      const lead = window.innerHeight * 0.45;
+      const span = travel + lead;
+      targetP = reduce.matches ? 1 : span > 0 ? Math.min(1, Math.max(0, (lead - rect.top) / span)) : 1;
     };
     const tick = (now: number) => {
       frame = 0;
