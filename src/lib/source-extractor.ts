@@ -8,6 +8,7 @@ import {
 import type { SourceKind, SourceMaterial } from "./types";
 import { makeId } from "./store";
 import { normalizeHttpUrl } from "./http-json";
+import { readPage } from "./page-text";
 
 const PRIVATE_HOST_PATTERNS = [
   /^localhost$/i,
@@ -99,15 +100,40 @@ export async function ingestUrlSource(
       headers: {
         "User-Agent":
           "DraftLedgerBot/1.0 (+https://github.com/realashwitraj/draftledger; source-grounding-fetcher)",
-        Accept: "text/html,text/plain,text/markdown,application/xhtml+xml",
+        Accept:
+          "text/html,text/plain,text/markdown,application/xhtml+xml,application/pdf",
       },
     });
 
+    if ([401, 403, 429, 451, 999].includes(response.status)) {
+      throw new Error(
+        `${parsed.hostname} does not let apps read its pages (HTTP ${response.status}). Open the page, copy the text, and add it under Note.`
+      );
+    }
     if (!response.ok) {
-      throw new Error(`Could not fetch URL (HTTP ${response.status}).`);
+      throw new Error(
+        `Could not fetch that page (HTTP ${response.status}). Check the link.`
+      );
     }
 
     const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    if (contentType.includes("application/pdf")) {
+      const name = (parsed.pathname.split("/").pop() || parsed.hostname)
+        .replace(/\.pdf$/i, "")
+        .replace(/%20/g, " ");
+      const pdf = await ingestUploadedFile({
+        fileName: `${name}.pdf`,
+        mimeType: "application/pdf",
+        bytes: new Uint8Array(await response.arrayBuffer()),
+        citationNumber,
+      });
+      return {
+        ...pdf,
+        kind: "url",
+        url: parsed.toString(),
+        domain: parsed.hostname.replace(/^www\./, ""),
+      };
+    }
     if (
       contentType &&
       !contentType.includes("text/") &&
@@ -117,48 +143,22 @@ export async function ingestUrlSource(
       throw new Error(`Unsupported content type: ${contentType}`);
     }
 
-    const rawBody = (await response.text()).slice(0, 512_000);
+    const rawBody = (await response.text()).slice(0, 3_000_000);
     let title = parsed.hostname;
     let bodyText = rawBody;
 
     if (contentType.includes("html") || rawBody.trim().startsWith("<")) {
-      const $ = cheerio.load(rawBody);
-      $("script, style, noscript, nav, footer, aside, svg, iframe").remove();
-
-      const pageTitle =
-        $('meta[property="og:title"]').attr("content")?.trim() ||
-        $("title").first().text().trim() ||
-        $("h1").first().text().trim();
-      if (pageTitle) title = pageTitle.slice(0, 140);
-
-      const metaDesc =
-        $('meta[name="description"]').attr("content")?.trim() ||
-        $('meta[property="og:description"]').attr("content")?.trim() ||
-        "";
-
-      const container = $("article").length
-        ? $("article").first()
-        : $("main").length
-          ? $("main").first()
-          : $("body");
-
-      const blocks: string[] = [];
-      if (metaDesc) blocks.push(metaDesc);
-      container.find("h1, h2, h3, p, li, blockquote").each((_, el) => {
-        const text = $(el).text().replace(/\s+/g, " ").trim();
-        if (text.length >= 24) {
-          blocks.push(text);
-        }
-      });
-
-      const deduped = Array.from(new Set(blocks));
-      bodyText = deduped.join("\n\n").slice(0, 16_000);
+      const page = readPage(rawBody);
+      if (page.title) title = page.title.slice(0, 140);
+      bodyText = page.text.slice(0, 16_000);
     } else {
       bodyText = rawBody.replace(/\s+/g, " ").trim().slice(0, 16_000);
     }
 
     if (bodyText.length < 40) {
-      throw new Error("The URL did not expose enough readable text to ground a post.");
+      throw new Error(
+        "That page shows no readable text without a browser. Copy the text and add it under Note."
+      );
     }
 
     const keyFacts = extractKeyFacts(bodyText);
@@ -177,6 +177,9 @@ export async function ingestUrlSource(
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error("Fetching that URL timed out after 10 seconds.");
+    }
+    if (err instanceof TypeError && err.message === "fetch failed") {
+      throw new Error(`Could not reach ${parsed.hostname}. Check the link.`);
     }
     throw err;
   } finally {

@@ -17,14 +17,14 @@ async function handle(request: Request) {
 
   if (fromVisitor && !isCron) {
     const db = await readDb();
-    const report = await sweepDueScheduledDraftsWithReport();
+    const report = await sweepDueScheduledDraftsWithReport(true);
     return NextResponse.json({ ok: true, linkedinConnected: db.linkedin.connected, ...report });
   }
 
   const total: SweepResult = { publishedCount: 0, failedCount: 0, errors: [] };
   for (const ws of await listScheduledWorkspaces()) {
     try {
-      const r = await runInWorkspace(ws, sweepDueScheduledDraftsWithReport);
+      const r = await runInWorkspace(ws, () => sweepDueScheduledDraftsWithReport());
       total.publishedCount += r.publishedCount;
       total.failedCount += r.failedCount;
       total.errors.push(...r.errors);

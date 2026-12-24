@@ -1,21 +1,23 @@
 import { NextResponse } from "next/server";
 import { mutateDb, readDb } from "@/lib/store";
 import { applySourcesFooter, evaluateGrounding } from "@/lib/generator";
-import { publishToLinkedIn, type PublishMediaAttachment } from "@/lib/linkedin";
-import { buildCarouselPdfBytes } from "@/lib/carousel-pdf";
-import { buildInfographicPdfBytes } from "@/lib/infographic-pdf";
-import {
-  ensureSchedulerRunning,
-  sweepDueScheduledDraftsWithReport,
-} from "@/lib/scheduler";
+import { assertPostLength } from "@/lib/linkedin";
+import { ensureSchedulerRunning, publishDraft } from "@/lib/scheduler";
 import type {
   CarouselSlide,
   CarouselTheme,
+  ContentDraft,
   FormatTab,
   InfographicSpec,
 } from "@/lib/types";
 
 export const maxDuration = 60;
+
+// The queued PNG is large and only the server needs it.
+const withoutPng = (draft: ContentDraft) => ({
+  ...draft,
+  scheduledInfographicPng: undefined,
+});
 
 export async function PATCH(
   request: Request,
@@ -71,93 +73,38 @@ export async function PATCH(
         );
       }
 
-      const textToPublish = body.postText ?? existingDraft.postText;
-      const slidesToUse = body.carouselSlides ?? existingDraft.carouselSlides;
-      const themeToUse = body.carouselTheme ?? existingDraft.carouselTheme;
-      const infographicToUse = body.infographic ?? existingDraft.infographic;
-      const formatToUse = body.preferredFormat ?? existingDraft.preferredFormat;
-
-      const attachMode =
-        body.attachFormat ??
-        (formatToUse === "carousel"
-          ? "carousel"
-          : formatToUse === "infographic"
-            ? "infographic"
-            : "none");
-
-      let media: PublishMediaAttachment | undefined;
-      if (attachMode === "carousel" && slidesToUse.length > 0) {
-        media = {
-          kind: "document",
-          bytes: buildCarouselPdfBytes(slidesToUse, themeToUse),
-          mimeType: "application/pdf",
-          title:
-            slidesToUse[0]?.headline.slice(0, 80) || "DraftLedger Carousel",
-        };
-      } else if (attachMode === "infographic") {
-        if (body.infographicPngBase64) {
-          const cleanB64 = body.infographicPngBase64.replace(
-            /^data:image\/png;base64,/,
-            ""
-          );
-          media = {
-            kind: "image",
-            bytes: new Uint8Array(Buffer.from(cleanB64, "base64")),
-            mimeType: "image/png",
-            title:
-              infographicToUse.title.slice(0, 80) || "DraftLedger Infographic",
-          };
-        } else if (infographicToUse) {
-          media = {
-            kind: "document",
-            bytes: buildInfographicPdfBytes(infographicToUse),
-            mimeType: "application/pdf",
-            title:
-              infographicToUse.title.slice(0, 80) || "DraftLedger Infographic",
-          };
-        }
-      }
-
-      const published = await publishToLinkedIn(
-        existingDb.linkedin,
-        textToPublish,
-        media
-      );
-
-      const updated = await mutateDb((state) => {
-        const draft = state.drafts.find((d) => d.id === id);
-        if (!draft) return null;
-        const now = new Date().toISOString();
-        draft.postText = textToPublish;
-        draft.carouselSlides = slidesToUse;
-        draft.carouselTheme = themeToUse;
-        draft.infographic = infographicToUse;
-        draft.preferredFormat = formatToUse;
-        draft.groundedSegments = evaluateGrounding(
-          textToPublish,
-          draft.take,
-          draft.sources,
-          draft.topic
-        );
-        draft.approvedAt = draft.approvedAt || now;
-        draft.status = "published";
-        draft.publishedAt = now;
-        draft.publishedPostUrn = published.postUrn;
-        draft.publishedMode = published.mode;
-        draft.publishedAttachment = published.attachment;
-        draft.scheduleError = undefined;
-        draft.scheduleAttemptAt = undefined;
-        draft.updatedAt = now;
-        return draft;
+      const published = await publishDraft(id, {
+        // Only fields the editor actually sent, so an absent one keeps its saved value.
+        edits: {
+          ...(body.postText !== undefined && { postText: body.postText }),
+          ...(body.carouselSlides && { carouselSlides: body.carouselSlides }),
+          ...(body.carouselTheme && { carouselTheme: body.carouselTheme }),
+          ...(body.infographic && { infographic: body.infographic }),
+          ...(body.preferredFormat && {
+            preferredFormat: body.preferredFormat,
+          }),
+        },
+        attachFormat: body.attachFormat,
+        infographicPng: body.infographicPngBase64,
       });
-
-      return NextResponse.json({ draft: updated });
+      if (!published) {
+        return NextResponse.json(
+          { error: "This post is already published, or is being published now." },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ draft: withoutPng(published) });
     }
 
     const updated = await mutateDb((state) => {
       const draft = state.drafts.find((d) => d.id === id);
       if (!draft) return null;
       const now = new Date().toISOString();
+
+      // The page can be seconds behind the scheduler; re-queuing a live post would post it twice.
+      if (body.action && draft.status === "published") {
+        throw new Error("This post is already published to LinkedIn.");
+      }
 
       let contentEdited = false;
 
@@ -174,19 +121,17 @@ export async function PATCH(
 
       if (typeof body.includeSourcesFooter === "boolean") {
         draft.includeSourcesFooter = body.includeSourcesFooter;
-        if (typeof body.postText !== "string") {
-          draft.postText = applySourcesFooter(
-            draft.postText,
-            draft.sources,
-            body.includeSourcesFooter
-          );
-          draft.groundedSegments = evaluateGrounding(
-            draft.postText,
-            draft.take,
-            draft.sources,
-            draft.topic
-          );
-        }
+        draft.postText = applySourcesFooter(
+          draft.postText,
+          draft.sources,
+          body.includeSourcesFooter
+        );
+        draft.groundedSegments = evaluateGrounding(
+          draft.postText,
+          draft.take,
+          draft.sources,
+          draft.topic
+        );
         contentEdited = true;
       }
 
@@ -259,14 +204,21 @@ export async function PATCH(
             "Scheduled date and time must be in the future. Pick a future time (for example 9:00 PM is evening), or click Publish now to post immediately."
           );
         }
+        assertPostLength(draft.postText);
         draft.approvedAt = draft.approvedAt || now;
         draft.status = "scheduled";
         draft.scheduleError = undefined;
         draft.scheduleAttemptAt = undefined;
       }
 
+      // Kept only while queued, and only for the version the author approved.
+      draft.scheduledInfographicPng =
+        draft.status !== "scheduled"
+          ? undefined
+          : (body.infographicPngBase64 ?? draft.scheduledInfographicPng);
+
       draft.updatedAt = now;
-      return draft;
+      return withoutPng(draft);
     });
 
     return NextResponse.json({ draft: updated });

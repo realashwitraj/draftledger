@@ -1,3 +1,4 @@
+import { cleanInfographic, cleanSlides } from "./ai-output";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -305,7 +306,11 @@ export async function readDb(): Promise<DatabaseState> {
   return {
     waitlist: parsed.waitlist ?? [],
     sources: parsed.sources ?? [],
-    drafts: parsed.drafts ?? [],
+    drafts: (parsed.drafts ?? []).map((d) => ({
+      ...d,
+      carouselSlides: cleanSlides(d.carouselSlides),
+      infographic: cleanInfographic(d.infographic),
+    })),
     linkedin: parsed.linkedin ?? { connected: false, mode: null },
     voiceProfile: parsed.voiceProfile ?? createSeedState().voiceProfile,
     settings: { ...defaultSettings(), ...(parsed.settings ?? {}) },
@@ -339,6 +344,59 @@ export async function mutateDb<T>(
   writeLock = next.catch(() => undefined);
   await next;
   return result;
+}
+
+/** Keeps one part of a large upload for 10 minutes. The last part returns the whole file. */
+export async function joinUpload(
+  uploadId: string,
+  part: number,
+  parts: number,
+  bytes: Uint8Array
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const g = globalThis as typeof globalThis & {
+    __draftledgerUploads?: Map<string, string>;
+  };
+  const localParts = (g.__draftledgerUploads ??= new Map());
+  const prefix = `dl:upload:${await currentWorkspaceId()}:${uploadId}`;
+  // The leading "." keeps the Redis client from reading an all-digit part as a number.
+  const base64 = `.${Buffer.from(bytes).toString("base64")}`;
+  if (usesHostedStore) {
+    await getRedis().set(`${prefix}:${part}`, base64, { ex: 600 });
+  } else {
+    localParts.set(`${prefix}:${part}`, base64);
+  }
+  if (part < parts - 1) return null;
+
+  const saved: Buffer[] = [];
+  for (let i = 0; i < parts; i++) {
+    const key = `${prefix}:${i}`;
+    // One at a time: all parts in one reply could pass Redis's size limit.
+    const value = usesHostedStore
+      ? await getRedis().getdel<string>(key)
+      : localParts.get(key);
+    localParts.delete(key);
+    if (!value) throw new Error("The upload was interrupted. Please try again.");
+    saved.push(Buffer.from(value.slice(1), "base64"));
+  }
+  return new Uint8Array(Buffer.concat(saved));
+}
+
+/** Reserves a draft for one publisher at a time; null means someone else is already posting it. */
+export async function claimPublish(
+  draftId: string
+): Promise<(() => Promise<void>) | null> {
+  const key = `dl:publishing:${await currentWorkspaceId()}:${draftId}`;
+  if (usesHostedStore) {
+    const claimed = await getRedis().set(key, 1, { nx: true, ex: 120 });
+    return claimed ? async () => void (await getRedis().del(key)) : null;
+  }
+  const g = globalThis as typeof globalThis & {
+    __draftledgerPublishing?: Set<string>;
+  };
+  const active = (g.__draftledgerPublishing ??= new Set());
+  if (active.has(key)) return null;
+  active.add(key);
+  return async () => void active.delete(key);
 }
 
 export function makeId(prefix: string): string {

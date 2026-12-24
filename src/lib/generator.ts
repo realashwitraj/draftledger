@@ -15,6 +15,7 @@ import {
   generateGeminiWithFallback,
 } from "./gemini-models";
 import { aiTellPromptRules } from "./ai-tells";
+import { cleanInfographic, cleanSlides } from "./ai-output";
 import {
   extractFirstJsonObject,
   providerHttpError,
@@ -252,6 +253,9 @@ function deterministicSynthesize(input: GenerateInput): GeneratedPayload {
     "What moves the needle",
   ];
 
+  const pillarCount = topFacts.length || 1;
+  const dimensions = `${pillarCount} ${pillarCount === 1 ? "dimension" : "non-overlapping dimensions"}`;
+
   const carouselSlides: CarouselSlide[] = [
     {
       index: 0,
@@ -259,7 +263,9 @@ function deterministicSynthesize(input: GenerateInput): GeneratedPayload {
       kicker: `${personaLabel} · MECE FIELD BRIEF`,
       headline: shortenHeadline(topicText || hook, 74),
       body: framing,
-      metricBadge: `${Math.max(1, input.sources.length)} CITED SOURCE${input.sources.length === 1 ? "" : "S"}`,
+      metricBadge: input.sources.length
+        ? `${input.sources.length} CITED SOURCE${input.sources.length === 1 ? "" : "S"}`
+        : "POINT OF VIEW",
       citationTag: "[POV] Governing thesis",
     },
     {
@@ -268,7 +274,7 @@ function deterministicSynthesize(input: GenerateInput): GeneratedPayload {
       kicker: "SITUATION & COMPLICATION",
       headline: "Why surface-level playbooks miss the mark",
       body: `Most teams treat LinkedIn as a volume game. In reality, ${framing.charAt(0).toLowerCase()}${framing.slice(1)}`,
-      metricBadge: "3 MECE PILLARS",
+      metricBadge: `${pillarCount} MECE PILLAR${pillarCount === 1 ? "" : "S"}`,
       citationTag: "[POV] Framing",
     },
     ...(topFacts.length
@@ -339,8 +345,8 @@ function deterministicSynthesize(input: GenerateInput): GeneratedPayload {
     kicker: `${personaLabel} · MECE SYNTHESIS`,
     title: shortenHeadline(topicText || hook, 64),
     subtitle: input.sources.length
-      ? `3 non-overlapping dimensions grounded across ${input.sources.length} source${input.sources.length === 1 ? "" : "s"}`
-      : "3 non-overlapping dimensions from your point of view",
+      ? `${dimensions} grounded across ${input.sources.length} source${input.sources.length === 1 ? "" : "s"}`
+      : `${dimensions} from your point of view`,
     layout: "mece-tree",
     items: infographicItems,
     takeaway: framing,
@@ -477,7 +483,7 @@ async function callOpenAiCompatibleChat(params: {
   providerName: string;
 }): Promise<{ content: string; model: string }> {
   const cleanKey = sanitizeApiToken(params.apiKey, params.providerName);
-  const baseBody = {
+  const baseBody: Record<string, unknown> = {
     model: params.model,
     temperature: 0.45,
     messages: [
@@ -524,7 +530,12 @@ async function callOpenAiCompatibleChat(params: {
     !attempt.res.ok &&
     (attempt.res.status === 400 || attempt.res.status === 422)
   ) {
-    const lower = attempt.text.toLowerCase();
+    // Reasoning models such as o3 only accept the default temperature.
+    if (attempt.text.includes("temperature")) {
+      delete baseBody.temperature;
+      attempt = await send(true);
+    }
+    const lower = attempt.res.ok ? "" : attempt.text.toLowerCase();
     if (lower.includes("response_format") || lower.includes("json")) {
       attempt = await send(false);
     }
@@ -698,10 +709,15 @@ Return strictly valid JSON matching:
   "infographic": { "kicker": string, "title": string, "subtitle": string, "layout": "mece-tree"|"matrix"|"scqa", "items": Array<{ "label": string, "metric": string, "heading": string, "detail": string, "contrastOld": string, "citationTag": string }>, "takeaway": string, "footerLabel": string }
 }`;
 
+  // Up to about 60,000 characters in total, so a few long files are passed in full.
+  const excerptLength = Math.max(
+    4500,
+    Math.floor(60_000 / Math.max(1, input.sources.length))
+  );
   const sourcesText = input.sources
     .map(
       (s) =>
-        `[${s.citationNumber}] ${s.title} (${s.kind}${s.fileName ? `, file: ${s.fileName}` : ""}${s.url ? `, url: ${s.url}` : ""}):\nKey facts:\n${s.keyFacts.map((f) => `- ${f}`).join("\n")}\nFull Excerpt:\n${s.content.slice(0, 4500)}`
+        `[${s.citationNumber}] ${s.title} (${s.kind}${s.fileName ? `, file: ${s.fileName}` : ""}${s.url ? `, url: ${s.url}` : ""}):\nKey facts:\n${s.keyFacts.map((f) => `- ${f}`).join("\n")}\nFull Excerpt:\n${s.content.slice(0, excerptLength)}`
     )
     .join("\n\n");
 
@@ -953,10 +969,10 @@ Synthesize:
       allSources,
       input.topic
     ),
-    carouselSlides: parsed.carouselSlides,
+    carouselSlides: cleanSlides(parsed.carouselSlides),
     // The preview reads infographic.title/items; fall back if the model left it out.
-    infographic: Array.isArray(parsed.infographic?.items)
-      ? parsed.infographic!
+    infographic: parsed.infographic?.items?.length
+      ? cleanInfographic(parsed.infographic)
       : deterministicSynthesize(input).infographic,
     usedSources: allSources,
     engine: chosen,

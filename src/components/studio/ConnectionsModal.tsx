@@ -407,6 +407,8 @@ export function ConnectionsModal({
           }
         }
       }
+    } catch {
+      // Keep the list already shown; Test connection reports the real problem.
     } finally {
       setLoadingModels(false);
     }
@@ -430,6 +432,8 @@ export function ConnectionsModal({
           setOpenrouterModels(json.models);
         }
       }
+    } catch {
+      // Keep the list already shown.
     } finally {
       setLoadingOpenrouterModels(false);
     }
@@ -462,6 +466,8 @@ export function ConnectionsModal({
           setModels(json.models);
         }
       }
+    } catch {
+      // Keep the list already shown.
     } finally {
       setLoading(false);
     }
@@ -500,6 +506,13 @@ export function ConnectionsModal({
     wasOpenRef.current = open;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTab]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -794,14 +807,17 @@ export function ConnectionsModal({
           headline: sandboxHeadline,
         }),
       });
-      const json = await readApiJson<{ linkedin?: LinkedInConnection }>(
-        res,
-        "Sandbox connection failed"
-      );
-      if (res.ok && json.linkedin) {
-        onLinkedInUpdated(json.linkedin);
-        setNotice("Connected LinkedIn Official API Sandbox.");
+      const json = await readApiJson<{
+        linkedin?: LinkedInConnection;
+        error?: string;
+      }>(res, "Sandbox connection failed");
+      if (!res.ok || !json.linkedin) {
+        throw new Error(json.error || "Sandbox connection failed.");
       }
+      onLinkedInUpdated(json.linkedin);
+      setNotice("Connected LinkedIn Official API Sandbox.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sandbox connection failed.");
     } finally {
       setSaving(false);
     }
@@ -809,10 +825,15 @@ export function ConnectionsModal({
 
   async function disconnectLinkedIn() {
     setSaving(true);
+    setError(null);
+    setNotice(null);
     try {
-      await fetch("/api/linkedin/status", { method: "DELETE" });
+      const res = await fetch("/api/linkedin/status", { method: "DELETE" });
+      if (!res.ok) throw new Error();
       onLinkedInUpdated({ connected: false, mode: null });
       setNotice("Disconnected LinkedIn.");
+    } catch {
+      setError("Could not disconnect LinkedIn. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -885,7 +906,7 @@ export function ConnectionsModal({
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
+            className="sticky top-0 z-10 mt-4 rounded-lg border border-danger/60 bg-surface px-3.5 py-2.5 text-xs text-danger shadow-lg"
           >
             {error}
           </div>
@@ -894,7 +915,7 @@ export function ConnectionsModal({
         {notice && (
           <div
             role="status"
-            className="mt-4 rounded-lg border border-ok/40 bg-ok/10 px-3.5 py-2.5 text-xs text-ok"
+            className="sticky top-0 z-10 mt-4 rounded-lg border border-ok/50 bg-surface px-3.5 py-2.5 text-xs text-ok shadow-lg"
           >
             {notice}
           </div>

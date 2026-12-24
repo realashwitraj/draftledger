@@ -808,10 +808,6 @@ textarea::placeholder {
   outline: none;
 }
 
-.tt-hit:focus-visible .tt-body {
-  filter: var(--tt-pop-shadow) drop-shadow(0 0 0 2px var(--accent));
-}
-
 .tt-clip {
   position: relative;
   display: block;
@@ -901,6 +897,10 @@ textarea::placeholder {
     scale: var(--pop-scale, 1.38);
     filter: var(--tt-pop-shadow);
   }
+}
+
+.tt-hit:focus-visible .tt-body {
+  filter: var(--tt-pop-shadow) drop-shadow(0 0 2px var(--accent));
 }
 
 @keyframes tt-pop {

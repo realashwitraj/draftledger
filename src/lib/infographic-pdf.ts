@@ -1,8 +1,9 @@
 import { jsPDF } from "jspdf";
+import { pdfText } from "./carousel-pdf";
 import type { InfographicSpec } from "./types";
 
 function cleanPdfText(value: string | undefined, fallback = ""): string {
-  return (value || fallback).replace(/\s+/g, " ").trim();
+  return pdfText(value || fallback).replace(/\s+/g, " ").trim();
 }
 
 export function buildInfographicPdfBytes(spec: InfographicSpec): Uint8Array {

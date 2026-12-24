@@ -633,6 +633,27 @@ async function publishViaLegacyUgc(
   return { postUrn, mode: "linkedin-api", attachment };
 }
 
+export const MAX_POST_LENGTH = 3000;
+
+export function assertPostLength(postText: string): void {
+  const length = postText.trim().length;
+  if (length > MAX_POST_LENGTH) {
+    throw new Error(
+      `This post is ${length.toLocaleString("en-US")} characters. LinkedIn allows ${MAX_POST_LENGTH.toLocaleString("en-US")}, so shorten it first.`
+    );
+  }
+}
+
+/**
+ * /rest/posts reads commentary as LinkedIn's "little" text format, which reserves these
+ * characters. A plain #hashtag stays unescaped so it still links.
+ */
+export function escapeCommentary(postText: string): string {
+  return postText
+    .replace(/[\\|{}@[\]()<>*_~]/g, "\\$&")
+    .replace(/#(?![\p{L}\p{N}])/gu, "\\#");
+}
+
 export async function publishToLinkedIn(
   connection: LinkedInConnection,
   rawCommentary: string,
@@ -646,10 +667,11 @@ export async function publishToLinkedIn(
     throw new Error("Connect LinkedIn first before publishing.");
   }
 
-  const commentary = (rawCommentary || "").trim().slice(0, 3000);
+  const commentary = (rawCommentary || "").trim();
   if (!commentary) {
     throw new Error("Post text cannot be empty.");
   }
+  assertPostLength(commentary);
 
   if (connection.mode === "sandbox") {
     const suffix = Math.random().toString(16).slice(2, 10);
@@ -699,7 +721,7 @@ export async function publishToLinkedIn(
 
   const postBody: Record<string, unknown> = {
     author: connection.memberUrn,
-    commentary,
+    commentary: escapeCommentary(commentary),
     visibility: "PUBLIC",
     distribution: {
       feedDistribution: "MAIN_FEED",

@@ -185,17 +185,20 @@ export function WeeklyScheduleQueue({
     }
   }
 
-  async function handlePublishNow(draft: ContentDraft) {
+  // The server cannot draw the infographic, so it is rendered here for both
+  // publishing now and publishing later.
+  async function runPublishAction(
+    draft: ContentDraft,
+    payload: Record<string, unknown>
+  ) {
     setBusyId(draft.id);
     try {
-      let infographicPngBase64: string | undefined;
-      if (draft.preferredFormat === "infographic" && draft.infographic) {
-        infographicPngBase64 =
-          (await renderInfographicSpecToPngBase64(draft.infographic)) ||
-          undefined;
-      }
+      const infographicPngBase64 =
+        draft.preferredFormat === "infographic"
+          ? await renderInfographicSpecToPngBase64(draft.infographic)
+          : null;
       await onDraftAction(draft.id, {
-        action: "publish_now",
+        ...payload,
         confirmApproved: true,
         ...(infographicPngBase64 ? { infographicPngBase64 } : {}),
       });
@@ -209,7 +212,8 @@ export function WeeklyScheduleQueue({
     setSlotErrors((prev) => ({ ...prev, [draftId]: null }));
   }
 
-  async function handleQueue(draftId: string, parts: SlotParts) {
+  async function handleQueue(draft: ContentDraft, parts: SlotParts) {
+    const draftId = draft.id;
     const parsed = partsToDate(parts);
     if (!parsed) {
       setSlotErrors((prev) => ({
@@ -227,9 +231,8 @@ export function WeeklyScheduleQueue({
       return;
     }
     setSlotErrors((prev) => ({ ...prev, [draftId]: null }));
-    await runAction(draftId, {
+    await runPublishAction(draft, {
       action: "schedule",
-      confirmApproved: true,
       scheduledFor: parsed.toISOString(),
     });
   }
@@ -619,7 +622,7 @@ export function WeeklyScheduleQueue({
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleQueue(draft.id, slot)}
+                          onClick={() => handleQueue(draft, slot)}
                           className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-60"
                         >
                           <Clock className="h-3.5 w-3.5" />
@@ -636,7 +639,7 @@ export function WeeklyScheduleQueue({
                               onOpenLinkedInConnect();
                               return;
                             }
-                            void handlePublishNow(draft);
+                            void runPublishAction(draft, { action: "publish_now" });
                           }}
                           title={
                             linkedin.connected

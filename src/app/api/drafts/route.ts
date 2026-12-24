@@ -24,7 +24,10 @@ export async function GET() {
                 : "grounded-synthesizer";
 
     return NextResponse.json({
-      drafts: db.drafts,
+      drafts: db.drafts.map((d) => ({
+        ...d,
+        scheduledInfographicPng: undefined,
+      })),
       sources: db.sources,
       linkedin: safeLinkedIn,
       voiceProfile: db.voiceProfile,

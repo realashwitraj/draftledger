@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       return state.linkedin;
     });
 
-    await sweepDueScheduledDrafts();
+    await sweepDueScheduledDrafts(true);
     return NextResponse.json({ linkedin: connection });
   } catch {
     return NextResponse.json(

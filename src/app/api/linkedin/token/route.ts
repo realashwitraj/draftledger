@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       state.linkedin = connection;
     });
 
-    await sweepDueScheduledDrafts();
+    await sweepDueScheduledDrafts(true);
 
     const { accessToken: _redacted, ...safe } = connection;
     return NextResponse.json({ linkedin: safe });

@@ -7,7 +7,7 @@ import {
   getRequestOrigin,
 } from "@/lib/linkedin";
 import { sweepDueScheduledDrafts } from "@/lib/scheduler";
-import { mutateDb, readDb } from "@/lib/store";
+import { mutateDb, readDb, usesHostedStore } from "@/lib/store";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -32,7 +32,9 @@ export async function GET(request: Request) {
   const stateValid = Boolean(
     code &&
       state &&
-      ((cookieState && state === cookieState) || Boolean(pendingState))
+      ((cookieState && state === cookieState) ||
+        // Hosted visitors share one server, so only the browser that started the sign-in may finish it.
+        (!usesHostedStore && Boolean(pendingState)))
   );
 
   if (!stateValid || !code) {
@@ -54,7 +56,7 @@ export async function GET(request: Request) {
     await mutateDb((draftDb) => {
       draftDb.linkedin = connection;
     });
-    await sweepDueScheduledDrafts();
+    await sweepDueScheduledDrafts(true);
     const res = NextResponse.redirect(`${targetOrigin}/app?linkedin=connected`);
     res.cookies.delete("vip_li_state");
     return res;

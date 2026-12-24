@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { PERSONAS, PERSONA_LIST } from "@/lib/personas";
 import { normalizeHttpUrl, readApiJson } from "@/lib/http-json";
@@ -37,6 +38,45 @@ import {
   ConnectionsModal,
   type SanitizedSettings,
 } from "./ConnectionsModal";
+
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+// Vercel refuses requests over 4.5 MB, so larger files are sent in parts.
+const UPLOAD_PART_BYTES = 3 * 1024 * 1024;
+
+async function uploadFile(file: File): Promise<SourceMaterial> {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(`File "${file.name}" exceeds the 15 MB limit.`);
+  }
+  const parts = Math.max(1, Math.ceil(file.size / UPLOAD_PART_BYTES));
+  const uploadId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  for (let part = 0; part < parts; part++) {
+    const start = part * UPLOAD_PART_BYTES;
+    const formData = new FormData();
+    formData.append(
+      "file",
+      file.slice(start, start + UPLOAD_PART_BYTES, file.type),
+      file.name
+    );
+    if (parts > 1) {
+      formData.append("uploadId", uploadId);
+      formData.append("part", String(part));
+      formData.append("parts", String(parts));
+    }
+    const res = await fetch("/api/sources/upload", {
+      method: "POST",
+      body: formData,
+    });
+    const json = await readApiJson<{
+      sources?: SourceMaterial[];
+      error?: string;
+    }>(res, `Could not upload "${file.name}"`);
+    if (!res.ok) {
+      throw new Error(json.error || `Could not upload "${file.name}".`);
+    }
+    if (json.sources?.[0]) return json.sources[0];
+  }
+  throw new Error(`Could not upload "${file.name}".`);
+}
 
 interface BootstrapResponse {
   drafts: ContentDraft[];
@@ -145,6 +185,11 @@ export function StudioClient({
       }
     >
   >(new Map());
+  const draftRevRef = useRef(0);
+  // Bumped after every local change, so a poll that started earlier is ignored.
+  const workspaceRevRef = useRef(0);
+  const hydratedRef = useRef(false);
+  const editorRef = useRef<HTMLElement | null>(null);
   const voiceHydratedRef = useRef(false);
   const voiceDirtyRef = useRef(false);
   const voiceRevRef = useRef(0);
@@ -170,6 +215,7 @@ export function StudioClient({
               : "grounded-synthesizer";
 
   const loadWorkspace = useCallback(async () => {
+    const startedAtRev = workspaceRevRef.current;
     try {
       const res = await fetch("/api/drafts", { cache: "no-store" });
       if (!res.ok) {
@@ -183,6 +229,7 @@ export function StudioClient({
         res,
         "Failed to load workspace"
       );
+      if (workspaceRevRef.current !== startedAtRev) return;
       const mergedDrafts = data.drafts.map((d) => {
         const dirty = dirtyDraftEditsRef.current.get(d.id);
         if (!dirty) return d;
@@ -207,9 +254,11 @@ export function StudioClient({
       if (data.settings) setSettings(data.settings);
       setLlmProvider(data.capabilities.llmProvider);
 
-      setSelectedSourceIds((prev) =>
-        prev.length > 0 ? prev : data.sources.slice(0, 2).map((s) => s.id)
-      );
+      if (!hydratedRef.current) {
+        hydratedRef.current = true;
+        setSelectedSourceIds(data.sources.slice(0, 2).map((s) => s.id));
+        setEditorTab(data.drafts[0]?.preferredFormat || "post");
+      }
       setActiveDraftId((prev) =>
         prev && data.drafts.some((d) => d.id === prev)
           ? prev
@@ -246,7 +295,19 @@ export function StudioClient({
     return () => clearInterval(timer);
   }, [loadWorkspace, hasScheduledDrafts]);
 
+  // Errors stay until dismissed; confirmations clear themselves.
+  useEffect(() => {
+    if (!noticeMsg) return;
+    const timer = setTimeout(() => setNoticeMsg(null), 8_000);
+    return () => clearTimeout(timer);
+  }, [noticeMsg]);
+
   const activeDraft = drafts.find((d) => d.id === activeDraftId) || null;
+
+  function openDraft(draft?: ContentDraft) {
+    setActiveDraftId(draft?.id || null);
+    setEditorTab(draft?.preferredFormat || "post");
+  }
 
   async function handleAddUrlOrNote() {
     setErrorMsg(null);
@@ -271,6 +332,7 @@ export function StudioClient({
       }
 
       const added = json.source;
+      workspaceRevRef.current++;
       setSources((prev) => [added, ...prev]);
       setSelectedSourceIds((prev) => [added.id, ...prev]);
       setUrlInput("");
@@ -289,42 +351,41 @@ export function StudioClient({
     if (files.length === 0) return;
     setErrorMsg(null);
     setAddingSource(true);
-    try {
-      const formData = new FormData();
-      files.forEach((file) => formData.append("files", file));
-
-      const res = await fetch("/api/sources/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const json = await readApiJson<{
-        sources?: SourceMaterial[];
-        error?: string;
-      }>(res, "File upload failed");
-      if (!res.ok || !json.sources) {
-        throw new Error(json.error || "File upload failed.");
+    const added: string[] = [];
+    const failures: string[] = [];
+    // One request per file, so a file that cannot be read does not stop the others.
+    for (const file of files) {
+      try {
+        const source = await uploadFile(file);
+        workspaceRevRef.current++;
+        setSources((prev) => [source, ...prev.filter((s) => s.id !== source.id)]);
+        setSelectedSourceIds((prev) => [source.id, ...prev]);
+        added.push(source.title);
+      } catch (err) {
+        failures.push(
+          err instanceof Error ? err.message : `Could not upload ${file.name}.`
+        );
       }
-
-      setSources((prev) => [...json.sources!.slice().reverse(), ...prev]);
-      setSelectedSourceIds((prev) => [
-        ...json.sources!.map((s) => s.id),
-        ...prev,
-      ]);
-      setNoticeMsg(
-        `Extracted & attached ${json.sources.length} file${json.sources.length === 1 ? "" : "s"} (${json.sources.map((s) => s.title).join(", ")}).`
-      );
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "File upload failed.");
-    } finally {
-      setAddingSource(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
+    if (added.length > 0) {
+      setNoticeMsg(
+        `Extracted & attached ${added.length} file${added.length === 1 ? "" : "s"} (${added.join(", ")}).`
+      );
+    }
+    if (failures.length > 0) setErrorMsg(failures.join(" "));
+    setAddingSource(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleRemoveSource(id: string) {
-    await fetch(`/api/sources?id=${encodeURIComponent(id)}`, {
+    const res = await fetch(`/api/sources?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
-    });
+    }).catch(() => null);
+    if (!res?.ok) {
+      setErrorMsg("Could not remove that source. Please try again.");
+      return;
+    }
+    workspaceRevRef.current++;
     setSources((prev) => prev.filter((s) => s.id !== id));
     setSelectedSourceIds((prev) => prev.filter((sid) => sid !== id));
   }
@@ -362,9 +423,9 @@ export function StudioClient({
         }));
       }
 
+      workspaceRevRef.current++;
       setDrafts((prev) => [json.draft!, ...prev]);
-      setActiveDraftId(json.draft.id);
-      setEditorTab("post");
+      openDraft(json.draft);
       const usedModelLabel =
         json.draft.generationModel || settings.geminiModel;
       const sourceCountUsed = json.draft.sources.length;
@@ -396,14 +457,17 @@ export function StudioClient({
     expectedRev?: number
   ) {
     let requestBody = { ...payload };
-    if (payload.action) {
-      const pending = dirtyDraftEditsRef.current.get(id);
+    const isAutoSave = expectedRev !== undefined;
+    const pending = dirtyDraftEditsRef.current.get(id);
+    if (!isAutoSave) {
+      // Carry unsaved typing along, or this response would overwrite it.
       if (pending) {
         if (pending.timer) clearTimeout(pending.timer);
         requestBody = { ...pending.fields, ...payload };
       }
+      setErrorMsg(null);
     }
-    setErrorMsg(null);
+    const sentRev = expectedRev ?? pending?.rev;
     setSavingDraft(true);
     try {
       const res = await fetch(`/api/drafts/${id}`, {
@@ -421,9 +485,8 @@ export function StudioClient({
 
       const currentPending = dirtyDraftEditsRef.current.get(id);
       const hasNewerLocalTyping =
-        expectedRev !== undefined &&
-        currentPending !== undefined &&
-        currentPending.rev !== expectedRev;
+        currentPending !== undefined && currentPending.rev !== sentRev;
+      workspaceRevRef.current++;
 
       if (hasNewerLocalTyping && currentPending) {
         setDrafts((prev) =>
@@ -459,6 +522,12 @@ export function StudioClient({
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Update failed.");
+      if (!isAutoSave && pending && dirtyDraftEditsRef.current.get(id) === pending) {
+        // The action failed, but the typing it carried still has to be saved.
+        pending.timer = setTimeout(() => {
+          void patchDraft(id, pending.fields, pending.rev);
+        }, 450);
+      }
     } finally {
       setSavingDraft(false);
     }
@@ -515,7 +584,8 @@ export function StudioClient({
 
     const prevEntry = dirtyDraftEditsRef.current.get(id);
     if (prevEntry?.timer) clearTimeout(prevEntry.timer);
-    const nextRev = (prevEntry?.rev || 0) + 1;
+    // Never reused, so a late response cannot be mistaken for the newest save.
+    const nextRev = ++draftRevRef.current;
     const nextFields = { ...(prevEntry?.fields || {}), ...payload };
     const timer = setTimeout(() => {
       void patchDraft(id, nextFields, nextRev);
@@ -540,18 +610,20 @@ export function StudioClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...profileToSave, persona }),
       });
-      if (res.ok) {
-        if (voiceRevRef.current === expectedRev) {
-          voiceDirtyRef.current = false;
-          setVoiceSyncState("saved");
-        }
-        if (options?.showToast) {
-          setNoticeMsg("Voice profile saved.");
-        }
-        if (options?.closeDrawer) {
-          setShowVoiceDrawer(false);
-        }
+      if (!res.ok) throw new Error();
+      if (voiceRevRef.current === expectedRev) {
+        voiceDirtyRef.current = false;
+        setVoiceSyncState("saved");
       }
+      if (options?.showToast) {
+        setNoticeMsg("Voice profile saved.");
+      }
+      if (options?.closeDrawer) {
+        setShowVoiceDrawer(false);
+      }
+    } catch {
+      setVoiceSyncState("idle");
+      setErrorMsg("Could not save your voice profile. Please try again.");
     } finally {
       setSavingVoice(false);
     }
@@ -575,17 +647,19 @@ export function StudioClient({
   }
 
   async function handleDeleteDraft(id: string) {
+    const res = await fetch(`/api/drafts/${id}`, { method: "DELETE" }).catch(
+      () => null
+    );
+    if (!res?.ok) {
+      setErrorMsg("Could not delete that draft. Please try again.");
+      return;
+    }
     const pending = dirtyDraftEditsRef.current.get(id);
     if (pending?.timer) clearTimeout(pending.timer);
     dirtyDraftEditsRef.current.delete(id);
-    await fetch(`/api/drafts/${id}`, { method: "DELETE" });
-    setDrafts((prev) => {
-      const next = prev.filter((d) => d.id !== id);
-      if (activeDraftId === id) {
-        setActiveDraftId(next[0]?.id || null);
-      }
-      return next;
-    });
+    workspaceRevRef.current++;
+    setDrafts((prev) => prev.filter((d) => d.id !== id));
+    if (activeDraftId === id) openDraft(drafts.find((d) => d.id !== id));
   }
 
   async function handleSaveVoiceProfile() {
@@ -612,22 +686,35 @@ export function StudioClient({
           headline: sandboxHeadline,
         }),
       });
-      const json = await readApiJson<{ linkedin?: LinkedInConnection }>(
-        res,
-        "Sandbox connection failed"
-      );
-      if (res.ok && json.linkedin) {
-        setLinkedin(json.linkedin);
-        setNoticeMsg("Connected LinkedIn Official API (Sandbox Session).");
-        void loadWorkspace();
+      const json = await readApiJson<{
+        linkedin?: LinkedInConnection;
+        error?: string;
+      }>(res, "Sandbox connection failed");
+      if (!res.ok || !json.linkedin) {
+        throw new Error(json.error || "Sandbox connection failed.");
       }
+      workspaceRevRef.current++;
+      setLinkedin(json.linkedin);
+      setNoticeMsg("Connected LinkedIn Official API (Sandbox Session).");
+      void loadWorkspace();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Sandbox connection failed."
+      );
     } finally {
       setConnectingLinkedIn(false);
     }
   }
 
   async function handleDisconnectLinkedIn() {
-    await fetch("/api/linkedin/status", { method: "DELETE" });
+    const res = await fetch("/api/linkedin/status", {
+      method: "DELETE",
+    }).catch(() => null);
+    if (!res?.ok) {
+      setErrorMsg("Could not disconnect LinkedIn. Please try again.");
+      return;
+    }
+    workspaceRevRef.current++;
     setLinkedin({ connected: false, mode: null });
     setNoticeMsg("Disconnected LinkedIn account.");
   }
@@ -659,10 +746,12 @@ export function StudioClient({
         linkedin={linkedin}
         onClose={() => setConnectionsOpen(false)}
         onSettingsUpdated={(next) => {
+          workspaceRevRef.current++;
           setSettings(next);
           setLlmProvider(computeEffectiveProvider(next));
         }}
         onLinkedInUpdated={(next) => {
+          workspaceRevRef.current++;
           setLinkedin(next);
           void loadWorkspace();
         }}
@@ -847,23 +936,36 @@ export function StudioClient({
 
       <div className="mx-auto w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 py-8 space-y-8">
 
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
-        >
-          {errorMsg}
-        </div>
-      )}
-
-      {noticeMsg && (
-        <div
-          role="status"
-          className="rounded-xl border border-ok/30 bg-ok/10 px-4 py-3 text-sm text-foreground"
-        >
-          {noticeMsg}
-        </div>
-      )}
+      {/* Fixed, because most actions happen far below the top of this long page */}
+      <div className="pointer-events-none fixed inset-x-0 top-[72px] z-40 mx-auto flex max-w-xl flex-col gap-2 px-4">
+        {[
+          { text: errorMsg, clear: () => setErrorMsg(null), isError: true },
+          { text: noticeMsg, clear: () => setNoticeMsg(null), isError: false },
+        ].map(
+          ({ text, clear, isError }) =>
+            text && (
+              <div
+                key={String(isError)}
+                role={isError ? "alert" : "status"}
+                className={`pointer-events-auto flex items-start justify-between gap-3 rounded-xl border bg-surface px-4 py-3 text-sm shadow-lg ${
+                  isError
+                    ? "border-danger/60 text-danger"
+                    : "border-ok/50 text-foreground"
+                }`}
+              >
+                <span className="min-w-0 break-words">{text}</span>
+                <button
+                  type="button"
+                  onClick={clear}
+                  aria-label="Dismiss message"
+                  className="shrink-0 cursor-pointer text-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )
+        )}
+      </div>
 
       {/* Step 1: Take + Real Files & Sources + Voice */}
       <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
@@ -1261,6 +1363,11 @@ export function StudioClient({
               >
                 <Plus className="h-3.5 w-3.5" /> Add Source Note
               </button>
+              {noteContent.trim().length > 0 && noteContent.trim().length < 20 && (
+                <p className="text-[11px] text-muted">
+                  Add at least 20 characters ({noteContent.trim().length} so far).
+                </p>
+              )}
             </div>
           )}
 
@@ -1367,7 +1474,7 @@ export function StudioClient({
 
       {/* Step 2: Multi-format Editor & Grounding Inspector */}
       {activeDraft && (
-        <section className="card-elevated p-6">
+        <section ref={editorRef} className="card-elevated scroll-mt-20 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-serif text-lg text-foreground">
@@ -1412,7 +1519,12 @@ export function StudioClient({
                   type="button"
                   onClick={() => {
                     setEditorTab(tab.id);
-                    if (tab.id !== "preview") {
+                    // Looking at another tab must not change what a queued post attaches.
+                    if (
+                      tab.id !== "preview" &&
+                      activeDraft.status !== "scheduled" &&
+                      activeDraft.status !== "published"
+                    ) {
                       void patchDraft(activeDraft.id, {
                         preferredFormat: tab.id,
                       });
@@ -1455,8 +1567,10 @@ export function StudioClient({
                           <span>Add sources at end</span>
                         </label>
                       )}
-                      <span className="font-mono">
-                        {activeDraft.postText.length} / 3,000
+                      <span
+                        className={`font-mono ${activeDraft.postText.trim().length > 3000 ? "font-semibold text-danger" : ""}`}
+                      >
+                        {activeDraft.postText.trim().length.toLocaleString("en-US")} / 3,000
                       </span>
                     </div>
                   </div>
@@ -1528,7 +1642,10 @@ export function StudioClient({
         drafts={drafts}
         activeDraftId={activeDraftId}
         linkedin={linkedin}
-        onSelectDraft={(id) => setActiveDraftId(id)}
+        onSelectDraft={(id) => {
+          openDraft(drafts.find((d) => d.id === id));
+          editorRef.current?.scrollIntoView({ block: "start" });
+        }}
         onDraftAction={patchDraft}
         onDeleteDraft={handleDeleteDraft}
         onRunQueueNow={handleRunQueueNow}

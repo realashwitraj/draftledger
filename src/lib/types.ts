@@ -104,6 +104,8 @@ export interface ContentDraft {
   publishedAttachment?: "none" | "image" | "document";
   scheduleError?: string;
   scheduleAttemptAt?: string;
+  /** The infographic as the author saw it when queuing; never sent back to the browser. */
+  scheduledInfographicPng?: string;
   generationEngine:
     | "openai"
     | "anthropic"

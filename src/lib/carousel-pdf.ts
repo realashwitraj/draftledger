@@ -56,6 +56,31 @@ export const CAROUSEL_THEMES: Record<
   },
 };
 
+const PDF_REPLACEMENTS: Record<string, string> = {
+  "→": "->",
+  "←": "<-",
+  "≥": ">=",
+  "≤": "<=",
+  "≈": "~",
+  "−": "-",
+  "‑": "-",
+  "₹": "Rs ",
+};
+
+/**
+ * jsPDF's built-in fonts only hold Windows-1252; one character outside it garbles the whole line.
+ * shortcut: other alphabets print as "?", embed a Unicode TTF when those need PDF export.
+ */
+export function pdfText(value: string | undefined): string {
+  return (value || "")
+    .replace(/[→←≥≤≈−‑₹]/g, (ch) => PDF_REPLACEMENTS[ch])
+    .replace(/[^\x20-\x7e\xa0-\xff\n€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/gu, (ch) => {
+      const plain = ch.normalize("NFKD").replace(/\p{M}/gu, "");
+      if (/^[\x20-\x7e]+$/.test(plain)) return plain;
+      return /\p{L}|\p{N}/u.test(ch) ? "?" : "";
+    });
+}
+
 export function buildCarouselPdfDocument(
   slides: CarouselSlide[],
   theme: CarouselTheme
@@ -66,6 +91,14 @@ export function buildCarouselPdfDocument(
     unit: "pt",
     format: [540, 540],
   });
+
+  // Cuts a one-line label to the space it has, using the font already set on the doc.
+  const fitLine = (value: string, width: number) => {
+    let line = pdfText(value);
+    if (doc.getTextWidth(line) <= width) return line;
+    while (line && doc.getTextWidth(`${line}…`) > width) line = line.slice(0, -1);
+    return `${line.trimEnd()}…`;
+  };
 
   slides.forEach((slide, idx) => {
     if (idx > 0) doc.addPage([540, 540], "portrait");
@@ -109,11 +142,13 @@ export function buildCarouselPdfDocument(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10.5);
     doc.setTextColor(accent);
-    doc.text((slide.kicker || "").toUpperCase(), 42, 92);
+    const badgeText = pdfText(slide.metricBadge).toUpperCase().slice(0, 24);
+    const badgeW = badgeText
+      ? Math.min(200, Math.max(76, badgeText.length * 6.8 + 20))
+      : 0;
+    doc.text(fitLine(slide.kicker.toUpperCase(), 446 - badgeW), 42, 92);
 
-    if (slide.metricBadge) {
-      const badgeText = slide.metricBadge.toUpperCase().slice(0, 24);
-      const badgeW = Math.min(200, Math.max(76, badgeText.length * 6.8 + 20));
+    if (badgeText) {
       doc.setFillColor(accentSoft);
       doc.roundedRect(498 - badgeW, 76, badgeW, 22, 4, 4, "F");
       doc.setFont("helvetica", "bold");
@@ -122,43 +157,63 @@ export function buildCarouselPdfDocument(
       doc.text(badgeText, 498 - badgeW / 2, 90.5, { align: "center" });
     }
 
-    // Accent bar next to headline
-    doc.setFillColor(accent);
-    doc.rect(42, 114, 4, 48, "F");
-
     // Headline
     doc.setFont("helvetica", "bold");
     doc.setFontSize(slide.kind === "cover" ? 28 : 24);
     doc.setTextColor(fg);
-    const headlineLines = doc.splitTextToSize(slide.headline || "", 440);
+    const headlineLines = doc
+      .splitTextToSize(pdfText(slide.headline), 440)
+      .slice(0, 5);
     doc.text(headlineLines, 56, 134);
 
-    const afterHeadlineY = 134 + headlineLines.length * (slide.kind === "cover" ? 34 : 30) + 14;
+    const headlineH = headlineLines.length * (slide.kind === "cover" ? 34 : 30);
+    const afterHeadlineY = 134 + headlineH + 14;
+
+    // Accent bar next to headline
+    doc.setFillColor(accent);
+    doc.rect(42, 114, 4, headlineH, "F");
+
+    // Measured first, so the body leaves room for it
+    doc.setFontSize(10.5);
+    const quoteLines = slide.proofQuote
+      ? doc.splitTextToSize(pdfText(slide.proofQuote), 430).slice(0, 3)
+      : [];
+    const quoteH = quoteLines.length ? quoteLines.length * 14 + 28 : 0;
 
     // Body card
     doc.setFillColor(surface);
     doc.setDrawColor(line);
     doc.setLineWidth(1);
-    const bodyLines = doc.splitTextToSize(slide.body || "", 424);
-    const bodyBoxH = Math.max(74, bodyLines.length * 21 + 28);
+    // Wrap in the body font, shrinking long copy until it clears the footer
+    doc.setFont("helvetica", "normal");
+    let bodySize = 14.5;
+    let bodyLines: string[];
+    let bodyBoxH: number;
+    do {
+      doc.setFontSize(bodySize);
+      bodyLines = doc.splitTextToSize(pdfText(slide.body), 424);
+      bodyBoxH = Math.max(74, bodyLines.length * bodySize * 1.15 + 30);
+      bodySize -= 0.5;
+    } while (
+      bodySize >= 6 &&
+      afterHeadlineY + bodyBoxH + (quoteH && quoteH + 14) > 468
+    );
     doc.roundedRect(42, afterHeadlineY, 456, bodyBoxH, 8, 8, "FD");
 
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(14.5);
     doc.setTextColor(fg);
     doc.text(bodyLines, 58, afterHeadlineY + 26);
 
     // Optional proof quote card
-    if (slide.proofQuote && afterHeadlineY + bodyBoxH + 62 < 466) {
+    if (quoteH) {
       const quoteY = afterHeadlineY + bodyBoxH + 14;
       doc.setFillColor(accentSoft);
-      doc.roundedRect(42, quoteY, 456, 42, 6, 6, "F");
+      doc.roundedRect(42, quoteY, 456, quoteH, 6, 6, "F");
       doc.setFillColor(accent);
-      doc.rect(42, quoteY, 4, 42, "F");
+      doc.rect(42, quoteY, 4, quoteH, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10.5);
       doc.setTextColor(muted);
-      doc.text(slide.proofQuote.slice(0, 74), 56, quoteY + 25);
+      doc.text(quoteLines, 56, quoteY + 25);
     }
 
     // Footer
@@ -169,7 +224,7 @@ export function buildCarouselPdfDocument(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
     doc.setTextColor(muted);
-    doc.text(slide.citationTag || "Grounded in source", 42, 502);
+    doc.text(fitLine(slide.citationTag || "Grounded in source", 330), 42, 502);
     doc.text("Ashwit Raj · Swipe ->", 498, 502, { align: "right" });
   });
 

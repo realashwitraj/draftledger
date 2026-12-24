@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mutateDb, readDb } from "@/lib/store";
+import { joinUpload, mutateDb, readDb } from "@/lib/store";
 import { ingestUploadedFile } from "@/lib/source-extractor";
 import { DEFAULT_GEMINI_MODEL } from "@/lib/gemini-models";
 import type { SourceMaterial } from "@/lib/types";
@@ -21,6 +21,32 @@ export async function POST(request: Request) {
         { error: "Select at least one file to upload." },
         { status: 400 }
       );
+    }
+
+    // Files too large for one request arrive in parts (see uploadFile in StudioClient).
+    const uploadId = formData.get("uploadId");
+    if (uploadId !== null) {
+      const part = Number(formData.get("part"));
+      const parts = Number(formData.get("parts"));
+      if (
+        !/^[\w-]{8,64}$/.test(String(uploadId)) ||
+        !Number.isInteger(part) ||
+        !Number.isInteger(parts) ||
+        part < 0 ||
+        part >= parts ||
+        parts > 6
+      ) {
+        throw new Error("The upload was interrupted. Please try again.");
+      }
+      const [piece] = files;
+      const whole = await joinUpload(
+        String(uploadId),
+        part,
+        parts,
+        new Uint8Array(await piece.arrayBuffer())
+      );
+      if (!whole) return NextResponse.json({ received: part + 1 });
+      files.splice(0, files.length, new File([whole], piece.name, { type: piece.type }));
     }
 
     const customTitle = String(formData.get("title") || "").trim() || undefined;
