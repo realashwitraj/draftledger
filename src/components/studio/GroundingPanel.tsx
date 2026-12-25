@@ -42,7 +42,7 @@ export function GroundingPanel({
             Click any claim to verify it against your sources or topic POV.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+        <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
           <span className="rounded-full bg-ok/10 px-2.5 py-0.5 text-ok">
             ✓ {sourceCount} source-cited
           </span>
@@ -91,11 +91,11 @@ export function GroundingPanel({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs leading-relaxed text-foreground">
+                  <p className="min-w-0 text-xs leading-relaxed text-foreground">
                     {seg.text}
                   </p>
                   <span
-                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${badgeClass}`}
+                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold ${badgeClass}`}
                   >
                     {badge}
                   </span>
@@ -150,18 +150,18 @@ export function GroundingPanel({
                   className="rounded-lg border border-line bg-surface p-2.5 text-xs space-y-1"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-medium text-foreground">
+                    <span className="min-w-0 font-medium text-foreground">
                       <span className="font-mono font-semibold text-accent">
                         [{src.citationNumber}]
                       </span>{" "}
                       {src.title}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-full border border-line bg-background px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-muted">
+                      <span className="rounded-full border border-line bg-background px-2 py-0.5 font-mono text-[12px] font-semibold uppercase text-muted">
                         {methodLabel}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 font-mono text-[12px] font-medium ${
                           matchedClaims > 0
                             ? "bg-ok/10 text-ok"
                             : "bg-accent-soft text-accent"
@@ -178,14 +178,15 @@ export function GroundingPanel({
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-link hover:underline"
+                      title={src.url}
+                      className="inline-flex max-w-full items-center gap-1 truncate font-mono text-[12px] text-link hover:underline"
                     >
                       <ExternalLink className="h-3 w-3 shrink-0" />
                       <span className="truncate">{src.url}</span>
                     </a>
                   )}
                   {(src.keyFacts?.[0] || src.content) && (
-                    <p className="line-clamp-2 text-[11px] leading-relaxed text-muted">
+                    <p className="line-clamp-2 text-[12px] leading-relaxed text-muted">
                       {src.keyFacts?.[0] || src.content}
                     </p>
                   )}

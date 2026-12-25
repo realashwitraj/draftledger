@@ -113,11 +113,11 @@ function DirectProviderCard(props: {
           <span className="text-sm font-semibold">{props.title}</span>
         </div>
         {props.hasKey ? (
-          <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ok">
+          <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[12px] font-semibold text-ok">
             ✓ Connected ({props.keyPreview})
           </span>
         ) : (
-          <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] text-muted">
+          <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[12px] text-muted">
             Not configured
           </span>
         )}
@@ -147,7 +147,7 @@ function DirectProviderCard(props: {
             <button
               type="button"
               onClick={props.onToggleCustomMode}
-              className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
+              className="cursor-pointer text-[12px] font-medium text-accent hover:underline"
             >
               {props.customMode ? "Use model list" : "Enter custom model ID"}
             </button>
@@ -155,7 +155,7 @@ function DirectProviderCard(props: {
               type="button"
               disabled={props.loadingModels}
               onClick={props.onRefreshModels}
-              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted hover:text-foreground"
+              className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-muted hover:text-foreground"
             >
               <RefreshCw
                 className={`h-3 w-3 ${props.loadingModels ? "animate-spin" : ""}`}
@@ -852,7 +852,7 @@ export function ConnectionsModal({
         <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
           <div>
             <h2 className="font-serif text-2xl text-foreground">
-              Connect Generative AI &amp; LinkedIn
+              Connect an AI &amp; LinkedIn
             </h2>
             <p className="mt-1 text-xs text-muted">
               Connect Gemini, OpenAI, Anthropic Claude, or OpenRouter alongside
@@ -884,7 +884,7 @@ export function ConnectionsModal({
                 : "text-muted hover:text-foreground"
             }`}
           >
-            Generative AI &amp; Models
+            AI models
           </button>
           <button
             type="button"
@@ -932,11 +932,11 @@ export function ConnectionsModal({
                   </span>
                 </div>
                 {settings.hasGeminiKey ? (
-                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ok">
+                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[12px] font-semibold text-ok">
                     ✓ Connected ({settings.geminiKeyPreview})
                   </span>
                 ) : (
-                  <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted">
+                  <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[12px] text-muted">
                     Not configured
                   </span>
                 )}
@@ -964,7 +964,7 @@ export function ConnectionsModal({
                     <button
                       type="button"
                       onClick={() => setCustomModelMode(!customModelMode)}
-                      className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
+                      className="cursor-pointer text-[12px] font-medium text-accent hover:underline"
                     >
                       {customModelMode ? "Use model list" : "Enter custom model ID"}
                     </button>
@@ -972,7 +972,7 @@ export function ConnectionsModal({
                       type="button"
                       disabled={loadingModels}
                       onClick={() => refreshGeminiModels()}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted hover:text-foreground"
+                      className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-muted hover:text-foreground"
                     >
                       <RefreshCw
                         className={`h-3 w-3 ${loadingModels ? "animate-spin" : ""}`}
@@ -1006,7 +1006,7 @@ export function ConnectionsModal({
               </div>
 
               {/* Research & Thinking Depth + Google Search Grounding */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="field-label mb-1">
                     Research &amp; MECE Thinking Depth
@@ -1097,11 +1097,11 @@ export function ConnectionsModal({
                   </span>
                 </div>
                 {settings.hasOpenrouterKey ? (
-                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ok">
+                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[12px] font-semibold text-ok">
                     ✓ Key Saved ({settings.openrouterKeyPreview})
                   </span>
                 ) : (
-                  <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] text-muted">
+                  <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[12px] text-muted">
                     Not configured
                   </span>
                 )}
@@ -1137,7 +1137,7 @@ export function ConnectionsModal({
                       onClick={() =>
                         setCustomOpenrouterMode(!customOpenrouterMode)
                       }
-                      className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
+                      className="cursor-pointer text-[12px] font-medium text-accent hover:underline"
                     >
                       {customOpenrouterMode
                         ? "Browse model list"
@@ -1147,7 +1147,7 @@ export function ConnectionsModal({
                       type="button"
                       disabled={loadingOpenrouterModels}
                       onClick={() => refreshOpenRouterModels()}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted hover:text-foreground"
+                      className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-muted hover:text-foreground"
                     >
                       <RefreshCw
                         className={`h-3 w-3 ${loadingOpenrouterModels ? "animate-spin" : ""}`}
@@ -1345,7 +1345,7 @@ export function ConnectionsModal({
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs outline-none focus:border-accent"
                 >
                   <option value="auto">
-                    Auto (Gemini → OpenRouter → OpenAI → Anthropic → Grounded Synthesizer)
+                    Auto (Gemini → OpenRouter → OpenAI → Anthropic → built-in writer)
                   </option>
                   <option value="openrouter">
                     OpenRouter ({openrouterModel || "custom model"})
@@ -1360,7 +1360,7 @@ export function ConnectionsModal({
                     Anthropic Claude ({anthropicModel || "claude-opus-5-5"})
                   </option>
                   <option value="grounded-synthesizer">
-                    Built-in Grounded Synthesizer (Offline / Zero-key)
+                    Built-in writer (no key needed)
                   </option>
                 </select>
               </div>
@@ -1383,7 +1383,7 @@ export function ConnectionsModal({
                   <p className="text-sm font-semibold text-foreground">
                     Connected: {linkedin.name}
                   </p>
-                  <p className="font-mono text-[11px] text-muted">
+                  <p className="font-mono text-[12px] text-muted">
                     {linkedin.memberUrn} · Mode: {linkedin.mode}
                     {linkedin.expiresAt
                       ? ` · Expires ${new Date(linkedin.expiresAt).toLocaleDateString()}`
@@ -1451,7 +1451,7 @@ export function ConnectionsModal({
                   </span>
                 </div>
                 {settings.liveLinkedInConfigured && (
-                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ok">
+                  <span className="rounded-full bg-ok/10 px-2.5 py-0.5 font-mono text-[12px] font-semibold text-ok">
                     ✓ OAuth App Ready
                   </span>
                 )}
@@ -1462,7 +1462,7 @@ export function ConnectionsModal({
                 <strong>Share on LinkedIn</strong>, then add this Redirect URL:
               </p>
               <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5">
-                <code className="flex-1 truncate font-mono text-[11px]">
+                <code className="flex-1 truncate font-mono text-[12px]">
                   {callbackDisplay}
                 </code>
                 <button
@@ -1472,14 +1472,14 @@ export function ConnectionsModal({
                     setCopiedCallback(true);
                     setTimeout(() => setCopiedCallback(false), 1500);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-accent"
+                  className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-accent"
                 >
                   <Copy className="h-3 w-3" />
                   {copiedCallback ? "Copied" : "Copy"}
                 </button>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label className="field-label mb-1">Client ID</label>
                   <input
@@ -1577,7 +1577,7 @@ export function ConnectionsModal({
               <span className="text-sm font-semibold">
                 3. Local Official API Sandbox (Testing)
               </span>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   value={sandboxName}

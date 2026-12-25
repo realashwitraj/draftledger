@@ -20,7 +20,7 @@ export function WritingChecks({ text }: { text: string }) {
           Human voice check
         </h3>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+          className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
             hits.length ? "bg-danger/10 text-danger" : "bg-ok/10 text-ok"
           }`}
         >

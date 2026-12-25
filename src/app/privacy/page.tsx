@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SkyBand } from "@/components/landing/SkyBand";
+import { SkyBand } from "@/components/flight/SkyBand";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main>
-      <SiteHeader backHref="/for/founders" backLabel="← Back" />
+    <main id="main-content">
+      <SiteHeader />
       <SkyBand>
-        <div className="mx-auto w-full max-w-3xl px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 space-y-6 pb-6 pt-14 sm:pt-20">
+        <div className="mx-auto w-full max-w-3xl px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 space-y-6 pt-10 sm:pt-16">
         <p className="font-mono text-xs text-muted">Open Source · Updated {SITE_CONFIG.updated}</p>
-        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Privacy Policy</h1>
+        <h1 className="font-serif text-[clamp(48px,7vw,96px)] leading-[0.95]">Privacy Policy</h1>
         </div>
       </SkyBand>
       <article className="mx-auto w-full max-w-3xl px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 space-y-6 pb-16 pt-10">
@@ -29,8 +29,8 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold">1. Release Updates &amp; Data</h2>
           <p className="text-sm leading-relaxed text-muted">
             If you optionally enter an email for release notes, it is stored
-            only in the instance&apos;s local data store and never shared or
-            sold. For source code or issue requests, see the{" "}
+            only in this site&apos;s own database, for sending those notes, and
+            never shared or sold. For source code or issue requests, see the{" "}
             <a
               href={SITE_CONFIG.githubUrl}
               target="_blank"

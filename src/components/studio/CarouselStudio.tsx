@@ -98,9 +98,9 @@ export function CarouselStudio({
       </div>
 
       {current && (
-        <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
-          {/* Editorial MECE Slide Preview */}
-          <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          {/* Editorial MECE Slide Preview; its text grows with the slide, in the proportions of the exported PDF */}
+          <div className="@container space-y-3">
             <div
               className="relative flex aspect-square w-full flex-col justify-between rounded-xl border p-6 shadow-md transition-colors"
               style={{
@@ -130,7 +130,7 @@ export function CarouselStudio({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between border-b pb-2 font-mono text-[10px] font-semibold tracking-widest"
+                  className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-semibold tracking-widest"
                   style={{
                     borderColor: isCoverAccent
                       ? "rgba(255,255,255,0.25)"
@@ -139,7 +139,7 @@ export function CarouselStudio({
                   }}
                 >
                   <span>DRAFTLEDGER · MECE BRIEF</span>
-                  <span>
+                  <span className="shrink-0 whitespace-nowrap">
                     {String(safeIndex + 1).padStart(2, "0")} /{" "}
                     {String(slides.length).padStart(2, "0")}
                   </span>
@@ -150,7 +150,7 @@ export function CarouselStudio({
               <div className="my-auto space-y-3 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p
-                    className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+                    className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em]"
                     style={{
                       color: isCoverAccent ? "#dbeafe" : palette.accent,
                     }}
@@ -159,7 +159,7 @@ export function CarouselStudio({
                   </p>
                   {current.metricBadge && (
                     <span
-                      className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
+                      className="rounded-md px-2 py-0.5 font-mono text-[12px] font-bold uppercase"
                       style={{
                         backgroundColor: isCoverAccent
                           ? "rgba(255,255,255,0.18)"
@@ -181,8 +181,8 @@ export function CarouselStudio({
                   <h4
                     className={`font-serif leading-[1.12] tracking-tight ${
                       current.kind === "cover"
-                        ? "text-2xl sm:text-[26px]"
-                        : "text-xl sm:text-[22px]"
+                        ? "text-2xl sm:text-[max(26px,5.2cqw)]"
+                        : "text-xl sm:text-[max(22px,4.5cqw)]"
                     }`}
                   >
                     {current.headline}
@@ -201,7 +201,7 @@ export function CarouselStudio({
                   }}
                 >
                   <p
-                    className="text-xs leading-relaxed sm:text-[13px]"
+                    className="text-xs leading-relaxed sm:text-[max(13px,2.7cqw)]"
                     style={{
                       color: isCoverAccent ? "#f8fafc" : palette.fg,
                     }}
@@ -212,7 +212,7 @@ export function CarouselStudio({
 
                 {current.proofQuote && (
                   <div
-                    className="rounded-md border-l-2 px-3 py-2 text-[11px] font-medium"
+                    className="rounded-md border-l-2 px-3 py-2 text-[12px] font-medium"
                     style={{
                       backgroundColor: isCoverAccent
                         ? "rgba(255,255,255,0.12)"
@@ -228,7 +228,7 @@ export function CarouselStudio({
 
               {/* Footer */}
               <div
-                className="flex items-center justify-between border-t pt-2.5 font-mono text-[10px] font-semibold"
+                className="flex items-center justify-between border-t pt-2.5 font-mono text-[12px] font-semibold"
                 style={{
                   borderColor: isCoverAccent
                     ? "rgba(255,255,255,0.25)"
@@ -258,12 +258,17 @@ export function CarouselStudio({
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     aria-label={`Slide ${idx + 1}`}
-                    className={`h-2 cursor-pointer rounded-full transition-[width,background-color] duration-200 ${
-                      idx === safeIndex
-                        ? "w-6 bg-accent"
-                        : "w-2 bg-foreground/20 hover:bg-foreground/40"
-                    }`}
-                  />
+                    className="group flex cursor-pointer items-center"
+                  >
+                    {/* The button is taller on touch screens; the dot stays a dot */}
+                    <span
+                      className={`h-2 rounded-full transition-[width,background-color] duration-200 ${
+                        idx === safeIndex
+                          ? "w-6 bg-accent"
+                          : "w-2 bg-foreground/20 group-hover:bg-foreground/40"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
 
@@ -282,13 +287,13 @@ export function CarouselStudio({
 
           {/* Slide Editor */}
           <div className="space-y-3 rounded-xl border border-line bg-background p-4">
-            <div className="flex items-center justify-between border-b border-line pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
               <p className="field-label">Edit slide {safeIndex + 1}</p>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={addSlide}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium hover:border-foreground/30"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium hover:border-foreground/30"
                 >
                   <Plus className="h-3 w-3" /> Add
                 </button>
@@ -296,14 +301,14 @@ export function CarouselStudio({
                   type="button"
                   onClick={removeSlide}
                   disabled={slides.length <= 2}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-danger hover:border-danger disabled:opacity-40"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-danger hover:border-danger disabled:opacity-40"
                 >
                   <Trash2 className="h-3 w-3" /> Remove
                 </button>
               </div>
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className="field-label mb-1">Kicker</label>
                 <input
@@ -345,7 +350,7 @@ export function CarouselStudio({
               />
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className="field-label mb-1">Proof callout (optional)</label>
                 <input

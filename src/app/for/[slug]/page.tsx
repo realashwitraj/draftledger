@@ -1,3 +1,6 @@
+import "@fontsource/figtree/800.css";
+import "@fontsource/figtree/900.css";
+import "../../routes.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PERSONAS, PERSONA_LIST } from "@/lib/personas";
@@ -29,6 +32,7 @@ export async function generateMetadata({
       description: data.metaDescription,
       url: `${SITE_CONFIG.url}/for/${data.slug}`,
       siteName: SITE_CONFIG.name,
+      images: [SITE_CONFIG.shareImage],
       type: "website",
     },
     twitter: {

@@ -99,7 +99,7 @@ export function InfographicStudio({
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
         {/* Design-Intensive MECE SVG Canvas */}
         <div className="self-start overflow-hidden rounded-xl border border-line shadow-md">
           <InfographicSvg ref={svgRef} spec={spec} />
@@ -133,7 +133,7 @@ export function InfographicStudio({
               key={idx}
               className="space-y-1.5 rounded-lg border border-line bg-surface p-3"
             >
-              <div className="grid gap-2 sm:grid-cols-[90px_1fr]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[90px_minmax(0,1fr)]">
                 <input
                   type="text"
                   value={item.metric || ""}
@@ -179,7 +179,7 @@ export function InfographicStudio({
                   onChange({ ...spec, items: nextItems });
                 }}
                 placeholder="Contrast: what weak teams do instead..."
-                className="w-full rounded-md border border-line bg-background px-2.5 py-1 text-[11px] outline-none focus:border-accent"
+                className="w-full rounded-md border border-line bg-background px-2.5 py-1 text-[12px] outline-none focus:border-accent"
               />
             </div>
           ))}

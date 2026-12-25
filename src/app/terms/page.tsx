@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SkyBand } from "@/components/landing/SkyBand";
+import { SkyBand } from "@/components/flight/SkyBand";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <main>
-      <SiteHeader backHref="/for/founders" backLabel="← Back" />
+    <main id="main-content">
+      <SiteHeader />
       <SkyBand>
-        <div className="mx-auto w-full max-w-3xl px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 space-y-6 pb-6 pt-14 sm:pt-20">
+        <div className="mx-auto w-full max-w-3xl px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 space-y-6 pt-10 sm:pt-16">
         <p className="font-mono text-xs text-muted">Open Source · Updated {SITE_CONFIG.updated}</p>
-        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">
+        <h1 className="font-serif text-[clamp(48px,7vw,96px)] leading-[0.95]">
           Terms &amp; MIT License
         </h1>
         </div>

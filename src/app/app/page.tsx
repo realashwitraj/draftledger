@@ -6,9 +6,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { StudioClient } from "@/components/studio/StudioClient";
 
 export const metadata: Metadata = {
-  title: "DraftLedger Studio · Open-Source Source-Grounded LinkedIn Workspace",
+  title: "DraftLedger Studio: write, review and publish LinkedIn posts",
   description:
-    "Open-source studio by Ashwit Raj. Turn links, notes, and your two-sentence take into source-grounded LinkedIn posts, PDF carousels, and PNG infographics.",
+    "Generate LinkedIn posts, carousels and infographics, review every line, then schedule or publish them, all in one place.",
 };
 
 export default async function StudioPage({
@@ -23,10 +23,8 @@ export default async function StudioPage({
       : "founders";
 
   return (
-    <main id="main-content">
+    <main id="main-content" className="studio break-words">
       <SiteHeader
-        backHref={`/for/${initialPersona}`}
-        backLabel="← Back to overview"
         studioHref="/app"
         activePath="studio"
         showStudioPrimaryCta={false}

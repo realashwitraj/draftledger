@@ -1,26 +1,29 @@
+import "@fontsource/figtree/800.css";
+import "@fontsource/figtree/900.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { StickyCta } from "@/components/StickyCta";
-import { HorizonHero } from "@/components/landing/HorizonHero";
-import { Manifesto } from "@/components/landing/Manifesto";
-import { ChapterScroll } from "@/components/landing/ChapterScroll";
-import { GroundingGraph } from "@/components/landing/GroundingGraph";
-import { PersonaArc } from "@/components/landing/PersonaArc";
-import { CloseBand } from "@/components/landing/CloseBand";
+import { FlightHero } from "@/components/flight/FlightHero";
+import { OnePlace, OwnIt, Routes, TakeOff } from "@/components/flight/Sections";
+import { SmoothScroll } from "@/components/flight/SmoothScroll";
+import { StudioTour } from "@/components/flight/StudioTour";
 
 export default function HomePage() {
   return (
     <main id="main-content">
-      <div className="scroll-progress" aria-hidden="true" />
+      <SmoothScroll />
+      <div className="flight-route" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 22L3 4L12 8L21 4Z" />
+        </svg>
+      </div>
       <SiteHeader activePath="overview" />
-      <HorizonHero />
-      <Manifesto />
-      <ChapterScroll />
-      <GroundingGraph />
-      <PersonaArc />
-      <CloseBand />
+      <FlightHero />
+      <OnePlace />
+      <StudioTour />
+      <Routes />
+      <OwnIt />
+      <TakeOff />
       <SiteFooter />
-      <StickyCta />
     </main>
   );
 }

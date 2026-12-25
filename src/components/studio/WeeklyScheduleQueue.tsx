@@ -379,17 +379,17 @@ export function WeeklyScheduleQueue({
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${statusPill.cls}`}
                       >
                         {statusPill.label}
                       </span>
-                      <span className="font-mono text-[11px] font-medium text-muted">
+                      <span className="font-mono text-[12px] font-medium text-muted">
                         {draft.persona} · {draft.preferredFormat} ·{" "}
                         {draft.sources.length} source
                         {draft.sources.length === 1 ? "" : "s"}
                       </span>
                       {draft.status === "scheduled" && draft.scheduledFor && (
-                        <span className="font-mono text-[10px] text-ok">
+                        <span className="font-mono text-[12px] text-ok">
                           Queued for{" "}
                           {new Date(draft.scheduledFor).toLocaleString()} (
                           {formatRelativeDelta(
@@ -421,7 +421,7 @@ export function WeeklyScheduleQueue({
                       Scheduled publish attempt failed: {draft.scheduleError}
                     </p>
                     {draft.scheduleAttemptAt && (
-                      <p className="mt-0.5 font-mono text-[10px] opacity-80">
+                      <p className="mt-0.5 font-mono text-[12px] opacity-80">
                         Last attempted{" "}
                         {new Date(draft.scheduleAttemptAt).toLocaleString()}
                       </p>
@@ -437,7 +437,7 @@ export function WeeklyScheduleQueue({
                         ? new Date(draft.publishedAt).toLocaleString()
                         : ""}
                     </span>
-                    <span className="font-mono text-[11px] text-link">
+                    <span className="font-mono text-[12px] text-link">
                       {draft.publishedPostUrn} ({draft.publishedMode}
                       {draft.publishedAttachment &&
                       draft.publishedAttachment !== "none"
@@ -506,7 +506,7 @@ export function WeeklyScheduleQueue({
                           <div
                             role="group"
                             aria-label="AM or PM"
-                            className="ml-0.5 inline-flex overflow-hidden rounded border border-line bg-background text-[11px] font-semibold"
+                            className="ml-0.5 inline-flex overflow-hidden rounded border border-line bg-background text-[12px] font-semibold"
                           >
                             {(["AM", "PM"] as const).map((periodOpt) => (
                               <button
@@ -535,7 +535,7 @@ export function WeeklyScheduleQueue({
                           <button
                             type="button"
                             onClick={() => updateSlot(draft.id, eveningPreset.parts)}
-                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[12px] font-medium text-muted hover:text-foreground"
                           >
                             {eveningPreset.label}
                           </button>
@@ -554,7 +554,7 @@ export function WeeklyScheduleQueue({
                               );
                               updateSlot(draft.id, dateToParts(tmr));
                             }}
-                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[12px] font-medium text-muted hover:text-foreground"
                           >
                             Tomorrow 9am
                           </button>
@@ -563,7 +563,7 @@ export function WeeklyScheduleQueue({
                             onClick={() =>
                               updateSlot(draft.id, nextWeekdaySlot(2, 9, 0))
                             }
-                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[12px] font-medium text-muted hover:text-foreground"
                           >
                             Tue 9am
                           </button>
@@ -572,7 +572,7 @@ export function WeeklyScheduleQueue({
                             onClick={() =>
                               updateSlot(draft.id, nextWeekdaySlot(4, 9, 0))
                             }
-                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[12px] font-medium text-muted hover:text-foreground"
                           >
                             Thu 9am
                           </button>
@@ -584,7 +584,7 @@ export function WeeklyScheduleQueue({
                                 dateToParts(new Date(Date.now() + 2 * 60_000))
                               )
                             }
-                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-medium text-muted hover:text-foreground"
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[12px] font-medium text-muted hover:text-foreground"
                           >
                             +2 min
                           </button>
@@ -660,7 +660,7 @@ export function WeeklyScheduleQueue({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
                       {resolvedDate && !isPast ? (
                         <span className="font-mono text-ok">
                           Will schedule for {resolvedDate.toLocaleString()} (

@@ -1,14 +1,14 @@
 # DraftLedger
 
-> Open-source, source-grounded LinkedIn content studio by **Ashwit Raj** (MIT License).
+> Write, review and publish LinkedIn posts from one place. Open source, by **Ashwit Raj** (MIT License).
 
-Turn a two-sentence take and your real source material (links, client notes, call transcripts) into finished LinkedIn text posts, multi-slide **PDF carousels**, and **PNG/SVG infographics**—with sentence-level source citation inspection and explicit human approval before queuing via LinkedIn's official API.
+Start with a topic, an opinion, a link, a file or a voice note. DraftLedger writes the post, a **PDF carousel** and a **PNG/SVG infographic**, shows where every sentence came from, and schedules or publishes it through LinkedIn's official API once you approve it.
 
 ---
 
 ## Features
 
-- **Landing Pages & Persona Guides:** Editorial `/` overview plus persona routes (`/for/founders`, `/for/b2b-teams`, `/for/agencies`, `/for/professionals`), dark/light mode persistence, JSON-LD structured data, and optional release-updates subscription.
+- **Landing Pages & Persona Guides:** A scroll-driven 3D paper-plane flight on `/` (with a still version for reduced motion or no WebGL), plus persona routes (`/for/founders`, `/for/b2b-teams`, `/for/agencies`, `/for/professionals`), dark/light mode persistence, JSON-LD structured data, and optional release-updates subscription.
 - **Real File & Source Ingestion (`/api/sources`, `/api/sources/upload`):**
   - Drag-and-drop **PDF**, **DOCX**, **CSV/TSV**, **JSON**, **HTML**, **TXT/MD**, **Images (PNG/JPG/WEBP)**, and **Audio (MP3/WAV/M4A)** files (max 15 MB). PDF/DOCX/CSV parse natively; screenshots, scanned PDFs, and audio notes extract via **Gemini Multimodal**.
   - Fetch and extract readable article text and key facts from public URLs (with private-network SSRF protection).
@@ -88,14 +88,16 @@ If you set `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` on Vercel, visitors
 
 **Scheduled posts.** Vercel Cron calls `/api/cron/publish`, which publishes due posts for every workspace. The Hobby plan allows one run a day (`vercel.json` runs it at 08:00 UTC). Due posts are also published whenever their owner opens the Studio or presses **Run due posts now**. On Pro you can change the schedule to e.g. `*/15 * * * *`.
 
-**Limits on Vercel.** Uploads are capped at 4.5 MB per file, which is Vercel's request limit. Waitlist sign-ins from the landing page are saved in the visitor's own workspace, not a shared list.
+**Limits on Vercel.** Files up to 15 MB are sent in small parts, so Vercel's 4.5 MB request limit does not get in the way.
+
+**Release-notes sign-ups.** Addresses from the form at the bottom of each page are saved in one shared list. Open the key `dl:waitlist` in Upstash's data browser to see them. DraftLedger does not send the emails itself.
 
 ---
 
 ## Tech Stack
 
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript
-- **Styling:** Tailwind CSS v4 (`Plus Jakarta Sans`)
+- **Styling and motion:** Tailwind CSS v4, `three`, `lenis`, Newsreader and Figtree
 - **PDF & Extraction:** `jspdf`, `cheerio`, `lucide-react`
 - **Persistence:** Local JSON file (`.data/draftledger.json`); per-visitor Upstash Redis workspaces when hosted
 

@@ -3,7 +3,6 @@ import type { PersonaSlug } from "./types";
 export interface PersonaPageData {
   slug: PersonaSlug;
   navLabel: string;
-  kicker: string;
   metaTitle: string;
   metaDescription: string;
   heroTitleStart: string;
@@ -16,7 +15,6 @@ export interface PersonaPageData {
   faqTitle: string;
   faqs: { question: string; answer: string }[];
   alsoTitle: string;
-  alsoSubtitle: string;
   footerCtaTitle: string;
   footerCtaSubtitle: string;
   defaultTake: string;
@@ -26,14 +24,13 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
   founders: {
     slug: "founders",
     navLabel: "Founders & consultants",
-    kicker: "DraftLedger for founders & consultants · Open Source (MIT)",
-    metaTitle: "Open-Source LinkedIn Content Studio for Founders & Consultants · DraftLedger",
+    metaTitle: "LinkedIn content studio for founders and consultants · DraftLedger",
     metaDescription:
-      "Built by Ashwit Raj. Turn founder notes, client lessons, and source material into LinkedIn posts, PDF carousels, and PNG infographics. Free, open source, and ready to self-host.",
+      "One LinkedIn studio for founders and consultants. Write posts, carousels and infographics, review every line, then schedule and publish. Free and open source.",
     heroTitleStart: "Stay visible to buyers every week.",
     heroTitleAccent: "Without staring at a blank page.",
     heroSubtitle:
-      "Your best LinkedIn posts come from real work—customer conversations, hard-won lessons, and opinions on your industry. DraftLedger turns a two-sentence take and your source material into finished posts, PDF carousels, and infographics you actually want to put your name on—100% open source and free for anyone to use.",
+      "DraftLedger writes your posts, carousels and infographics from your own take, helps you check every line, then schedules and publishes them to LinkedIn. One studio instead of four tools.",
     stallsTitle: "What gets in the way for founders & consultants.",
     stalls: [
       {
@@ -49,20 +46,20 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       {
         title: "Carousels and visuals take too long to format",
         description:
-          "Writing the post is only half the job—turning an insight into a clean carousel or infographic usually stalls in design tools.",
+          "Writing the post is only half the job. Turning an insight into a clean carousel or infographic usually stalls in design tools.",
       },
     ],
-    stepsTitle: "From source material to approved LinkedIn schedule.",
+    stepsTitle: "From first idea to published post.",
     steps: [
       {
         title: "Start with your take, not a blank cursor",
         description:
-          "Drop in a link, note, or source plus two sentences on what you actually think.",
+          "Type a topic and two sentences on what you actually think. Add a link, note or file if you have one.",
       },
       {
         title: "Get on-voice posts, carousels, and infographics",
         description:
-          "Drafts stay grounded in your sources and your framing—no invented statistics or generic filler.",
+          "You get all three at once, built on your framing and any sources you add, ready to edit line by line.",
       },
       {
         title: "Approve in minutes and queue the week",
@@ -75,33 +72,31 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       {
         question: "Will my posts sound like generic AI?",
         answer:
-          "No. Drafts start from your own two-sentence point of view and the sources you attach, and nothing publishes until you review and approve it.",
+          "Drafts start from your own two sentences and follow your voice rules. A built-in check points out stock AI phrases, and nothing publishes until you have reviewed and approved it.",
       },
       {
         question: "Is DraftLedger really free and open source?",
         answer:
-          "Yes. Created by Ashwit Raj under the MIT License—anyone can use the live Studio, fork the repository, bring their own LLM or LinkedIn keys, or run it completely offline with the built-in grounded synthesizer.",
+          "Yes. It was made by Ashwit Raj and is MIT licensed. Use the live Studio, run your own copy, bring your own AI and LinkedIn keys, or draft with the built-in writer that needs no key.",
       },
     ],
     alsoTitle: "Founders & consultants",
-    alsoSubtitle: "Steady visibility & buyer pipeline",
-    footerCtaTitle: "Turn your real expertise into steady inbound leads.",
+    footerCtaTitle: "One studio for your whole LinkedIn week.",
     footerCtaSubtitle:
-      "Use DraftLedger free in the browser or clone the open-source repo to run on your own stack.",
+      "Write, review, schedule and publish in one sitting. Free in your browser, or run your own copy.",
     defaultTake:
-      "Buyers don't book a call because you posted five times this week—they book because one post named the exact mess they're dealing with. Grounding every post in real client delivery beats chasing vanity impressions.",
+      "Buyers don't book a call because you posted five times this week. They book because one post named the exact mess they're dealing with. Grounding every post in real client delivery beats chasing vanity impressions.",
   },
   "b2b-teams": {
     slug: "b2b-teams",
     navLabel: "B2B teams",
-    kicker: "DraftLedger for B2B teams · Open Source (MIT)",
-    metaTitle: "Open-Source LinkedIn Content Studio for B2B Teams · DraftLedger",
+    metaTitle: "LinkedIn content studio for B2B teams · DraftLedger",
     metaDescription:
-      "Turn product updates, customer research, and executive takes into credible LinkedIn posts, carousels, and infographics.",
+      "One LinkedIn studio for B2B teams. Draft from shared research, review every claim, approve, then schedule and publish from one place. Free and open source.",
     heroTitleStart: "Build buyer trust before the demo.",
     heroTitleAccent: "With insights grounded in real work.",
     heroSubtitle:
-      "Turn customer research, release notes, and subject-matter interviews into crisp LinkedIn posts, carousels, and infographics your executives and GTM leads can approve in minutes.",
+      "Draft posts from your team's research and opinions, check each claim against its source, and publish to LinkedIn from one studio, with approval before anything goes out.",
     stallsTitle: "What gets in the way for B2B teams.",
     stalls: [
       {
@@ -120,22 +115,22 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
           "Coordinating copy, carousel slides, and sign-off across busy stakeholders breaks weekly publishing cadence.",
       },
     ],
-    stepsTitle: "From team research to approved LinkedIn schedule.",
+    stepsTitle: "From team research to published post.",
     steps: [
       {
-        title: "Attach research and your team's point of view",
+        title: "Start with your team's point of view",
         description:
-          "Drop in a changelog, call memo, or article plus two sentences on the angle you want to take.",
+          "Write two sentences on the angle you want. Add a changelog, call memo or article if it helps.",
       },
       {
-        title: "Generate citation-backed posts and visuals",
+        title: "Generate the post and its visuals together",
         description:
-          "Produce text posts, multi-slide carousels, and infographics with every claim tied back to your source.",
+          "Get a post, a carousel and an infographic at once, with sourced claims linked to where they came from.",
       },
       {
         title: "Review, approve, and queue via official API",
         description:
-          "Sign off explicitly before anything enters the weekly schedule—no scraping or risky automation.",
+          "Sign off before anything enters the weekly schedule. No scraping and no risky automation.",
       },
     ],
     faqTitle: "Common questions from B2B teams.",
@@ -143,33 +138,31 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       {
         question: "How do we verify claims before publishing?",
         answer:
-          "Every draft highlights which statements come from your attached sources versus your team's point of view so reviewers can verify in seconds.",
+          "Every draft highlights which statements come from your attached sources versus your team's point of view so reviewers know exactly what to check.",
       },
       {
         question: "Can we self-host DraftLedger for our internal GTM team?",
         answer:
-          "Yes. DraftLedger is MIT-licensed open source by Ashwit Raj—deploy it internally with your own OpenAI, Anthropic, or Gemini key and your company's LinkedIn app.",
+          "Yes. DraftLedger is MIT licensed, so you can run it internally with your own OpenAI, Anthropic or Gemini key and your company's LinkedIn app.",
       },
     ],
     alsoTitle: "B2B teams",
-    alsoSubtitle: "Inbound pipeline & buyer trust",
-    footerCtaTitle: "Turn internal expertise into credible buyer demand.",
+    footerCtaTitle: "One studio for your team's posts.",
     footerCtaSubtitle:
-      "Self-host or run DraftLedger directly to review every claim before it schedules.",
+      "Draft, check, approve and publish from one place. Free in your browser, or on your own server.",
     defaultTake:
       "Enterprise buyers read your team's posts months before they fill out a demo form. Shipping one sharp teardown from real customer feedback builds more pipeline than ten generic announcements.",
   },
   agencies: {
     slug: "agencies",
     navLabel: "Agencies",
-    kicker: "DraftLedger for agencies · Open Source (MIT)",
-    metaTitle: "Open-Source LinkedIn Content Studio for Agencies · DraftLedger",
+    metaTitle: "LinkedIn content studio for agencies · DraftLedger",
     metaDescription:
-      "Scale client authority on LinkedIn with source-grounded posts, carousels, infographics, and explicit approval queues.",
+      "One LinkedIn studio for agencies. Write client posts in the client's own voice, review every line, then schedule, publish or export them. Free and open source.",
     heroTitleStart: "Consistent client authority.",
     heroTitleAccent: "Without losing their voice.",
     heroSubtitle:
-      "Turn client voice notes, Loom transcripts, and industry links into approval-ready LinkedIn posts, carousels, and infographics—keeping every claim traceable to the client's own material.",
+      "Write and review client posts in one studio, in the client's own voice and backed by the client's own material. Then schedule and publish them, or export them for sign-off.",
     stallsTitle: "What gets in the way for agencies.",
     stalls: [
       {
@@ -188,12 +181,12 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
           "Cookie-scraping bots and unapproved auto-posting break trust immediately. Clients expect official OAuth and explicit approval.",
       },
     ],
-    stepsTitle: "From client note to approved weekly queue.",
+    stepsTitle: "From client note to published post.",
     steps: [
       {
-        title: "Capture the client's raw take and source",
+        title: "Capture the client's take",
         description:
-          "Drop in a call snippet, memo, or article alongside the client's two-sentence opinion.",
+          "Write down the client's opinion in two sentences. Add a call snippet, memo or article if there is one.",
       },
       {
         title: "Generate posts, carousels, and infographics",
@@ -201,9 +194,9 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
           "Draft all three LinkedIn formats in one workspace with inline source grounding.",
       },
       {
-        title: "Send for approval and schedule safely",
+        title: "Approve, then schedule safely",
         description:
-          "Nothing publishes without explicit approval, then queues cleanly through LinkedIn's official API.",
+          "Nothing publishes without explicit approval. After that, it goes out through LinkedIn's official API.",
       },
     ],
     faqTitle: "Common questions from agencies.",
@@ -220,24 +213,22 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       },
     ],
     alsoTitle: "Agencies",
-    alsoSubtitle: "Consistent client authority",
-    footerCtaTitle: "Deliver source-grounded client authority every week.",
+    footerCtaTitle: "Client posts, start to finish.",
     footerCtaSubtitle:
-      "Open source and customizable—adapt DraftLedger for any client workflow.",
+      "Write, review, schedule and publish from one studio. Free, open source and yours to adapt.",
     defaultTake:
       "Clients hire agencies for sharp positioning, not filler volume. One carousel anchored to an actual client case study outperforms a month of recycled templates.",
   },
   professionals: {
     slug: "professionals",
     navLabel: "Professionals & creators",
-    kicker: "DraftLedger for professionals & creators · Open Source (MIT)",
-    metaTitle: "Open-Source LinkedIn Content Studio for Creators · DraftLedger",
+    metaTitle: "LinkedIn content studio for professionals and creators · DraftLedger",
     metaDescription:
-      "Build a recognizable LinkedIn presence from what you actually read, build, and believe—with zero generic AI filler.",
+      "One LinkedIn studio for professionals and creators. Write, review, schedule and publish posts, carousels and infographics. Free and open source.",
     heroTitleStart: "Share what you actually notice.",
     heroTitleAccent: "Not recycled LinkedIn tropes.",
     heroSubtitle:
-      "You already read sharp articles, take notes, and spot patterns at work. DraftLedger turns a link or quick note plus your two-sentence take into crisp posts, PDF carousels, and infographics—completely free and open source.",
+      "Turn what you notice into posts, carousels and infographics, check every line, and publish to LinkedIn without ever leaving the studio.",
     stallsTitle: "What gets in the way for professionals & creators.",
     stalls: [
       {
@@ -256,12 +247,12 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
           "Formatting carousels and infographics manually keeps you from shipping visual breakdowns consistently.",
       },
     ],
-    stepsTitle: "From rough notes to scheduled LinkedIn week.",
+    stepsTitle: "From rough note to published post.",
     steps: [
       {
-        title: "Drop a link or note + your take",
+        title: "Start with what you noticed",
         description:
-          "Pair any reading or work note with two honest sentences about what stood out to you.",
+          "Two honest sentences are enough. Add a link or a work note if you like.",
       },
       {
         title: "Shape posts, carousels, and infographics",
@@ -279,7 +270,7 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       {
         question: "Will DraftLedger invent facts or stats?",
         answer:
-          "No. The grounding inspector maps every factual claim directly to your attached sources or marks it clearly as your own point of view.",
+          "Every factual claim is checked against your sources. Anything without a source is flagged, so you can fix it or cut it before it goes out.",
       },
       {
         question: "Do I stay in full control of publishing?",
@@ -288,12 +279,11 @@ export const PERSONAS: Record<PersonaSlug, PersonaPageData> = {
       },
     ],
     alsoTitle: "Professionals & creators",
-    alsoSubtitle: "Personal brand & inbound leads",
-    footerCtaTitle: "Turn what you read and build into compounding reach.",
+    footerCtaTitle: "One place to write, check and post.",
     footerCtaSubtitle:
-      "Start with your real take, verify every claim, and own your publishing workflow.",
+      "Start with your own take and publish without switching tools. Free in your browser, or run your own copy.",
     defaultTake:
-      "The notes you already write for yourself are better than 95% of LinkedIn content. The only missing piece is turning them into structured posts and visuals without losing your phrasing.",
+      "The notes you already write for yourself are better than most LinkedIn content. The only missing piece is turning them into structured posts and visuals without losing your phrasing.",
   },
 };
 

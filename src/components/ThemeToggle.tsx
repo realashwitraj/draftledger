@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const current = document.documentElement.dataset.theme;
@@ -31,7 +31,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className="btn-press inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-foreground hover:border-rule"
+      className="site-icon"
     >
       {isDark ? (
         <svg

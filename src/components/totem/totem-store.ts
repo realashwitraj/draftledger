@@ -9,10 +9,12 @@ type TotemState = {
   dnd: boolean;
   homes: number; // in-scene totems currently on screen; the corner one hides while any are
   intro: boolean; // the open bubble is Tally's hello rather than a tip
+  aboard: boolean; // Tally is on the plane in the homepage flight
 };
 
 const DND_KEY = "draftledger-totem-dnd";
-const initial: TotemState = { open: false, tip: -1, dnd: false, homes: 0, intro: false };
+export const CHEER = "tally-cheer";
+const initial: TotemState = { open: false, tip: -1, dnd: false, homes: 0, intro: false, aboard: false };
 let state = initial;
 const listeners = new Set<() => void>();
 
@@ -39,6 +41,8 @@ export const totem = {
     } catch {}
     set({ dnd });
   },
+  /** Something good just happened in a scene: whichever Tally is on screen jumps for joy. */
+  cheer: () => window.dispatchEvent(new Event(CHEER)),
   nextTip(count: number) {
     set({ tip: (state.tip + 1) % Math.max(1, count), open: true, intro: false });
   },
@@ -49,7 +53,8 @@ export function useTotem() {
 }
 
 const GENERAL = [
-  "Every sentence in a draft links back to the file it came from. Click one to see the passage.",
+  "Write, review and publish all happen in the Studio, so you never have to switch tools.",
+  "Every sentence in a draft shows where it came from, or is marked as your opinion.",
   "No API key yet? The built-in writer still drafts from your sources, offline.",
   "DraftLedger is MIT licensed, so you can run your own copy from the GitHub repository.",
   "The sun and moon button at the top right switches between light and dark.",
@@ -61,7 +66,7 @@ const STUDIO = [
   "A sentence marked 'Unverified claim' has no file behind it. Add a source or rewrite it as your view.",
   "Tick the end-of-post box to add a short list of your sources under the post.",
   "Nothing goes to LinkedIn until you approve it. Approve first, then pick a time.",
-  "Connect Gemini, OpenAI, Claude or OpenRouter under Connect Generative AI. Keys stay on this server.",
+  "Connect Gemini, OpenAI, Claude or OpenRouter under Connect an AI. Keys stay on this server.",
 ];
 
 const LEGAL = [
@@ -71,7 +76,7 @@ const LEGAL = [
 
 export function tipsFor(path: string): string[] {
   if (path.startsWith("/app")) return STUDIO;
-  if (path.startsWith("/privacy") || path.startsWith("/terms")) return [...LEGAL, ...GENERAL.slice(2)];
+  if (path.startsWith("/privacy") || path.startsWith("/terms")) return [...LEGAL, ...GENERAL.slice(3)];
   if (path.startsWith("/for/")) {
     return [
       "Open the Studio from this guide and it starts with a sample take for this kind of writer.",

@@ -1,151 +1,118 @@
 ---
 name: DraftLedger
-description: Obsidian Sequence design system for DraftLedger across marketing and studio surfaces.
+description: The Flight, the design system for DraftLedger's public pages and Studio.
 colors:
-  obsidian-ground: "#0a0b0e"
-  obsidian-surface: "#12151e"
-  obsidian-raised: "#171b26"
-  bone-ink: "#f3f4f6"
-  silver-muted: "#9ca3af"
-  hairline-dark: "#222836"
-  hairline-rule-dark: "#313a4d"
-  signal-amber: "#f97316"
-  signal-amber-ink: "#0a0b0e"
-  citation-emerald: "#22c55e"
-  cyan-link: "#38bdf8"
-  danger-red: "#ef4444"
-  paper-ground-light: "#f4f4f1"
-  paper-surface-light: "#ffffff"
-  carbon-ink-light: "#111214"
-  vermilion-light: "#c8370f"
+  day-background: "#f7fbfd"
+  day-surface: "#ffffff"
+  day-ink: "#0d3242"
+  day-muted: "#4a6675"
+  day-line: "#d5e5ed"
+  day-accent: "#0f4a63"
+  day-accent-ink: "#ffffff"
+  day-ok: "#0b7350"
+  day-pov: "#a35405"
+  day-danger: "#bf3018"
+  sky-day: "#8fcdec to #d5eef8 to #fff3dc"
+  night-background: "#0b1c2b"
+  night-surface: "#12293c"
+  night-ink: "#eef7fb"
+  night-muted: "#a5bfcc"
+  night-accent: "#ffd75e"
+  sky-night: "#061427 to #143a5c to #3d6484"
+  peach: "#ffe6cb"
+  sky: "#d3ecf9"
+  mint: "#d8f0d9"
+  rose: "#ffd9cf"
+  tally: "#f59e0b"
 typography:
   display:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "3.625rem"
-    fontWeight: 700
-    lineHeight: 1.04
-    letterSpacing: "-0.025em"
-  heading:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(56px, 8.3vw, 150px)"
+    fontWeight: 400
+    lineHeight: 0.92
+    letterSpacing: "-0.045em"
   body:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: "clamp(17px, 1.35vw, 20px)"
     fontWeight: 400
-    lineHeight: 1.6
-    letterSpacing: "0em"
+    lineHeight: 1.5
   label:
     fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "13px"
     fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0em"
   mono:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0em"
+    fontSize: "12px"
 rounded:
   control: "8px"
-  frame: "12px"
-  pill: "9999px"
-spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  section: "56px"
-components:
-  button-primary:
-    backgroundColor: "{colors.signal-amber}"
-    textColor: "{colors.signal-amber-ink}"
-    rounded: "{rounded.control}"
-    padding: "10px 16px"
-  button-secondary:
-    backgroundColor: "{colors.obsidian-surface}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.control}"
-    padding: "10px 16px"
-  surface-frame:
-    backgroundColor: "{colors.obsidian-surface}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.frame}"
-    padding: "24px"
+  card: "22px"
+  panel: "44px"
+  pill: "99px"
 ---
 
-# Design System: DraftLedger
+# Design System: The Flight
 
-## Overview
+## Idea
 
-**Creative North Star: "The Optical Sequence Desk"**
+A sheet of notes gets one line marked, folds into a paper plane, picks up Tally, is reviewed line by line, and flies once you approve it. That is the product: **write, review and publish LinkedIn posts in one place.** Every page is set in the same sky.
 
-DraftLedger translates the precision of an analog darkroom sequence strip into a modern dark-first B2B editorial workbench. The interface defaults to deep obsidian surfaces framed by hairline rules so uploaded transcripts, verified claim badges, and multi-slide PDF/PNG previews carry the visual focus without decorative SaaS chrome.
+## Where things live
 
-**Key Characteristics:**
-- Dark obsidian default (`#0a0b0e` ground, `#12151e` surfaces) paired with an explicit daylight zinc-paper toggle (`#f4f4f1` ground, `#ffffff` surfaces).
-- Signal Amber (`#f97316`) reserved strictly for primary actions, active sequence focus, and POV markers with near-black ink (`#0a0b0e`) for >7:1 contrast.
-- Citation Emerald (`#22c55e`) reserved strictly for grounded source matches, human-voice pass badges, and approved scheduling states.
-- Motion grounded in custom ease-out curves (`cubic-bezier(0.23, 1, 0.32, 1)`), 140ms `scale(0.97)` button press feedback, and pauseable scroll/canvas graphics.
+- `src/app/globals.css`: colour tokens for day and night, Studio primitives, Tally.
+- `src/app/flight.css`: everything on the public pages.
+- `src/lib/flight-scene.ts`: the 3D flight. The whole scene is a function of one number, the scroll "beat" (0 to 8.2).
+- `src/components/flight/`: hero, studio tour, boarding passes, take-off, sky band, still plane.
+- `src/components/totem/`: Tally, the mascot. Shape, face and hat never change; only the body colour does, per page.
 
-## Colors
+## Audience pages
 
-High-contrast dark neutrals hold 90%+ of every surface, reserving amber and emerald exclusively for state and action.
+`/for/*` do not extend the homepage. Each has its own idea, layout, type and colours (`src/components/routes/`, `src/app/routes.css`) and shares only the header, the footer and Tally:
 
-### Primary & Functional Palette
-- **Obsidian Ground** (`#0a0b0e`): Full-viewport canvas ground on landing and Studio routes.
-- **Obsidian Surface** (`#12151e`): Primary card, editor panel, and modal surface layer.
-- **Bone Ink** (`#f3f4f6`): Primary readable typography on dark surfaces.
-- **Silver Muted** (`#9ca3af`): Secondary prose, timestamps, and form helper copy.
-- **Signal Amber** (`#f97316`): Primary CTA fill, active step focus, and active border indicator.
-- **Citation Emerald** (`#22c55e`): Source-verified badges, approved schedule state, and output rails.
-- **Cyan Link** (`#38bdf8`): Interactive external reference URLs.
-- **Paper Ground Light** (`#f4f4f1`) / **Vermilion Light** (`#c8370f`): Explicit daylight toggle palette.
+- **Founders:** a weekly planner in mint and brick. It lifts off the desk and fills with client work; one sitting feeds three posts. On wide screens the steps are a second scene: the idea turns into three drafts, and the drafts into three slots.
+- **B2B teams:** a case file in slate and green, set in heavy Figtree. Claims on one side, evidence on the other, a sheet that three people sign in turn, a stamp.
+- **Agencies:** colour blocks in lime, pink and blue, set very large and black. One idea in three client voices, then the steps run past sideways and end on a tick.
+- **Professionals:** a pocketful of notes in blush and plum, set in italics. The notes gather into one finished post, and the steps are a pad: each sheet slides off and shows a better draft. Paper stays light at night.
 
-### Named Rules
-**The Semantic Signal Rule.** Never spend Signal Amber on passive background decoration; keep it tied to primary CTAs, active stage focus, or POV tags, and keep Citation Emerald strictly for verified grounding or approval states.
+Each one plays as you scroll. Scenes that hold still are pinned in `routes.css` only where they fit the screen; those that switch steps set `--pinned: 1`, which `useScrollStep.ts` reads. Without motion every page is complete as it stands.
 
-## Typography
+Each page lands once when it opens, with its text readable from the first frame. Arrivals ease out, journeys ease in and out, falling things speed up. Tally cheers (`totem.cheer()`, or a `TotemCheer` mark in a tall scene) when a story lands, never with do not disturb on or without motion.
 
-**Display / Body / Mono Fonts:** `Schibsted Grotesk` (display headings), `Figtree` (body & form UI), and `JetBrains Mono` (citations, timestamps, secret previews).
+iPhone Safari lets pages run on under its glass bars, but paints a solid bar once anything pinned touches the edge of the screen, and keeps its last colour for the rest of the visit. `EdgeTint.tsx` keeps that bar the colour of the page next to it. Check this only on a real iPhone or in the simulator; no other browser does it.
 
-### Hierarchy
-- **Display** (`Schibsted Grotesk`, weight `700`, `36px–58px`, line-height `1.04`, tracking `-0.03em`): Landing hero headlines.
-- **Heading** (`Schibsted Grotesk`, weight `700`, `20px–36px`, line-height `1.15`, tracking `-0.025em`): Section and panel titles; never preceded by tracked uppercase eyebrows.
-- **Body** (`Figtree`, weight `400/500`, `14px–18px`, line-height `1.6`): Prose, drafts, and form controls.
-- **Label** (`Figtree`, weight `500`, `13px`, sentence case): Visible `<label>` elements above every input via `.field-label`.
-- **Mono** (`JetBrains Mono`, weight `400/500`, `11px–12px`, `tabular-nums`): Citation indexes, frame timings, and masked key previews.
+Two traps in pinned scenes. The page's `scroll-padding-top` counts as already scrolled in a view timeline, so a scene at the very top needs `view-timeline-inset: 0px`. Phones grow taller than `100svh` when their address bar hides, so a pinned stage is not clipped at its edges.
+
+## Colour
+
+Ink on sky. Deep sea ink with white paper by day; moon-yellow actions on navy by night. The four soft tones (peach, sky, mint, rose) mark the four studio steps, nothing else. Each boarding pass on the homepage wears the colours and lettering of the audience page it leads to. Green means sourced or approved, orange-brown means your opinion, red means cut it.
+
+## Type
+
+Newsreader for headlines, light, large and tight, with one phrase in italics. Figtree for everything you read or press. Nothing below 12px. JetBrains Mono only for citations and counters.
+
+## Motion
+
+- The still page comes first. An inline script sets `html[data-motion="full"]` before first paint when the browser has WebGL and the visitor has not asked for less motion; only then does the flight pin and play. If the scene fails to load, the page falls back to the still version.
+- Scroll effects use CSS `animation-timeline` behind `@supports`. Lenis smooths wheel scrolling on public pages only; the Studio scrolls natively.
+- Animate `transform` and `opacity` only. Nothing blinks, and the corner Tally leaves before the one on the plane appears.
+- Textures with soft gradients are computed, never drawn on a canvas: Safari adds noise to canvas pixels.
 
 ## Layout
 
-Single container rhythm (`max-w-6xl xl:max-w-[88rem]`) aligning header links, hero splits, sequence stages, and footer edges on every viewport (`390px`, `768px`, `1440px`). Interactive scroll sections stay within natural band height rather than empty tall sticky voids.
+- Portrait-shaped screens (narrower than 116/100) put words on top and the plane underneath; wide ones put them side by side. The same limit is used in `flight.css` and `flight-scene.ts`.
+- Page edges share one gutter, `--gut`.
+- Studio columns are always `minmax(0, …fr)`, never a bare `fr`, and the Studio's `main` breaks long words: a pasted link must never widen a panel. The carousel and infographic editors take the whole card, with the inspector below them.
+- The colour behind the page (`--canvas`) follows the sky on iPhones only.
+- Touch targets are at least 40px and form fields use 16px text on touch screens.
 
-## Elevation & Depth
+## Do
 
-Flat tonal layering and crisp `1px solid var(--line)` borders separate regions instead of heavy ambient shadows, except on active sequence frames where a tight warm halo highlights current progress.
+- Say what the product does in plain words: write, review, schedule, publish, one place.
+- Keep the headline and the main button visible from the first paint.
+- Check text over the sky by measuring contrast on the rendered picture, day and night.
 
-## Shapes
+## Don't
 
-Sharp-soft modular corners: `8px` (`--rounded-control`) on buttons, inputs, and inline tags; `12px` (`--rounded-frame`) on primary surface frames, sequence cards, and modals; full pills (`9999px`) reserved strictly for compact status badges.
-
-## Components
-
-- **Primary Button (`button-primary`)**: Filled Signal Amber (`#f97316`) with dark ink (`#0a0b0e`), `min-h-10`–`min-h-12`, crisp `scale(0.97)` `:active` feedback (`.btn-press`), never wrapping multi-line on desktop/mobile headers.
-- **Secondary Button (`button-secondary`)**: Hairline bordered obsidian control (`1px solid #222836`), darkening/lifting border on pointer hover.
-- **Surface Frame (`surface-frame`)**: `1px` border elevation on `#12151e` surface with `12px` radius; never nested inside another bordered shadow card.
-- **Connections Modal (`modal-enter`)**: Dark backdrop (`bg-black/65`), centered `scale(0.96) -> 1` `@starting-style` entrance (`220ms cubic-bezier(0.23, 1, 0.32, 1)`), housing dedicated provider cards for Gemini, OpenAI, Anthropic Claude, OpenRouter, and LinkedIn.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** keep hero `<h1>` and primary CTA (`Open Studio →`) rendered at full `opacity: 1` from initial paint so first-viewport text is never masked.
-- **Do** include a discrete Pause/Play toggle beside ambient canvas motion and dashed signal diagrams, respecting `prefers-reduced-motion`.
-- **Do** pair explicit `<label>` elements cleanly above every field without placeholder reliance or artificial character caps on Voice Profile textareas.
-
-### Don't:
-- **Don't** place tracked uppercase eyebrow kickers above section or modal headings, or decorative numbered (`01/02/03`) badges on non-sequential cards.
-- **Don't** use `transition: all`, gradient text, violet/lavender fills, or one-sided accent bars on rounded containers.
-- **Don't** overwrite user input fields with default templates while typing or polling.
+- No invented numbers, quotes, customers or logos.
+- No violet, gradient text, tracked uppercase eyebrows, or numbered badges on things that are not steps.
+- Never put the moon, the sun or a plane behind small text.
+- Never overwrite what someone is typing in the Studio.

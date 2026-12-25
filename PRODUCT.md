@@ -12,11 +12,11 @@ Primary users are founders, B2B consultants, and B2B operators publishing on Lin
 
 ## Product Purpose
 
-DraftLedger turns real source material plus the author's explicit topic and point of view (POV) into three synchronized LinkedIn formats—long-form text post, downloadable MECE PDF carousel deck, and exportable MECE PNG infographic—with sentence-level claim verification and an explicit human approval gate before scheduling or publishing to LinkedIn.
+DraftLedger is one place to write, review, schedule and publish LinkedIn posts. It turns a topic and point of view (POV), plus any sources the author adds, into three synchronized LinkedIn formats—long-form text post, downloadable MECE PDF carousel deck, and exportable MECE PNG infographic—with sentence-level claim verification and an explicit human approval gate before scheduling or publishing to LinkedIn.
 
 ## Positioning
 
-Unlike prompt-wrapper generators that invent generic LinkedIn broetry, DraftLedger anchors every factual claim to user-supplied sources or user POV tags in an inspectable grounding ledger, enforces a deterministic human-voice lint pass before publishing, and remains 100% open source (MIT, self-hostable or bring-your-own-key).
+From idea to LinkedIn, in one place: generation, line-by-line review, scheduling and publishing, instead of a chat window, a document, a design tool and a scheduler. Files are optional; a topic and an opinion are enough. DraftLedger anchors every factual claim to user-supplied sources or user POV tags in an inspectable grounding ledger, enforces a deterministic human-voice lint pass before publishing, and remains 100% open source (MIT, self-hostable or bring-your-own-key).
 
 ## Operating Context
 
@@ -25,7 +25,7 @@ Used at a desk during focused writing blocks and weekly content planning session
 ## Capabilities and Constraints
 
 - Routes: `/` (overview landing), `/for/[slug]` (`founders`, `b2b-teams`, `agencies`, `professionals`), `/app` (Studio workspace), `/privacy`, `/terms`.
-- Multi-provider Generative AI parity under unified `"Connect Generative AI"` branding: Google Gemini, OpenAI, Anthropic Claude, OpenRouter, plus offline Built-in Grounded Synthesizer fallback.
+- Multi-provider Generative AI parity under one `"Connect an AI"` dialog: Google Gemini, OpenAI, Anthropic Claude, OpenRouter, plus offline Built-in Grounded Synthesizer fallback.
 - Real multimodal & document source extraction (PDF, DOCX, TXT/MD/CSV/JSON, PNG/JPG/WEBP, MP3/WAV/M4A, web URL scraping, notes/transcripts).
 - Official LinkedIn publishing & scheduling (OAuth 2.0, direct access token, or sandbox mode) with `/api/cron/publish` sweep.
 - Persistence: Upstash Redis (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) in production, `.data/draftledger.json` locally.
@@ -39,7 +39,7 @@ Used at a desk during focused writing blocks and weekly content planning session
 
 - Name: **DraftLedger** (Open source · MIT License · Built by Ashwit Raj).
 - Repository: `https://github.com/realashwitraj/draftledger`.
-- User requested replacing the prior visual style ("change the color and style of the webpage") under `/impeccable`, `/design-taste-frontend`, and `/emil-design-eng` craft standards.
+- Visual direction: "The Flight" (see `DESIGN.md`), chosen by the user from three previews. Tally, the mascot in a builder's hat, appears on every page; only the body colour changes.
 
 ## Evidence on Hand
 

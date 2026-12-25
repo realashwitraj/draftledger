@@ -1,6 +1,6 @@
 "use client";
 
-import { SkyBand } from "@/components/landing/SkyBand";
+import { SkyBand } from "@/components/flight/SkyBand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -28,6 +28,7 @@ import type {
   SourceMaterial,
   VoiceProfile,
 } from "@/lib/types";
+import { totem } from "@/components/totem/totem-store";
 import { GroundingPanel } from "./GroundingPanel";
 import { WritingChecks } from "./WritingChecks";
 import { CarouselStudio } from "./CarouselStudio";
@@ -439,11 +440,12 @@ export function StudioClient({
               : json.draft.generationEngine === "anthropic"
                 ? `Anthropic Claude (${usedModelLabel})`
                 : json.draft.generationEngine === "grounded-synthesizer"
-                  ? "Built-in Grounded Synthesizer"
+                  ? "the built-in writer"
                   : json.draft.generationEngine;
       setNoticeMsg(
-        `Generated grounded post, carousel, and infographic via ${engineLabel} using ${sourceCountUsed} source${sourceCountUsed === 1 ? "" : "s"}. Review claims before approving.`
+        `Your post, carousel and infographic are ready, written with ${engineLabel} from ${sourceCountUsed} source${sourceCountUsed === 1 ? "" : "s"}. Review them before approving.`
       );
+      totem.cheer();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Generation failed.");
     } finally {
@@ -502,6 +504,7 @@ export function StudioClient({
       }
       if (payload.action === "approve") {
         setNoticeMsg("Draft approved and ready to schedule.");
+        totem.cheer();
       } else if (payload.action === "unschedule") {
         setNoticeMsg("Draft moved back to approved queue.");
       } else if (payload.action === "schedule") {
@@ -514,11 +517,13 @@ export function StudioClient({
           setNoticeMsg(
             `Draft approved and scheduled for ${whenLabel}. Held safely in DraftLedger's queue until that time.`
           );
+          totem.cheer();
         }
       } else if (payload.action === "publish_now") {
         setNoticeMsg(
           `Published to LinkedIn (${json.draft.publishedPostUrn}${json.draft.publishedAttachment && json.draft.publishedAttachment !== "none" ? ` · ${json.draft.publishedAttachment} attached` : ""}).`
         );
+        totem.cheer();
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Update failed.");
@@ -721,7 +726,7 @@ export function StudioClient({
 
   if (loading) {
   return (
-      <div className="mx-auto w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 py-12">
+      <div className="mx-auto min-h-svh w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 pb-12 pt-28">
         <div className="space-y-4">
           <div className="shimmer h-8 w-64 rounded-lg" />
           <div className="shimmer h-48 w-full rounded-xl" />
@@ -759,12 +764,12 @@ export function StudioClient({
 
       {/* Studio Top Bar + Official LinkedIn Connection */}
       <SkyBand>
-      <section className="mx-auto w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 pb-6 pt-10 sm:pt-14 lg:pb-56">
-        <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+      <section className="mx-auto w-full max-w-6xl xl:max-w-[88rem] xl:px-16 px-[max(16px,env(safe-area-inset-left,0px))] sm:px-8 pt-8 sm:pt-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 font-mono text-[11px] font-semibold text-accent">
-                DraftLedger Studio (MIT) ·{" "}
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                Writing with{" "}
                 {llmProvider === "gemini"
                   ? `Google Gemini (${settings.geminiModel})`
                   : llmProvider === "openrouter"
@@ -774,8 +779,8 @@ export function StudioClient({
                       : llmProvider === "anthropic"
                         ? `Anthropic Claude (${settings.anthropicModel})`
                         : llmProvider === "grounded-synthesizer"
-                          ? "Built-in Grounded Synthesizer"
-                          : `${llmProvider} + Source Grounding`}
+                          ? "the built-in writer"
+                          : llmProvider}
               </span>
               <button
                 type="button"
@@ -783,29 +788,27 @@ export function StudioClient({
                   setConnectionsTab("ai");
                   setConnectionsOpen(true);
                 }}
-                className="btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-semibold text-foreground hover:border-accent"
+                className="btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:border-accent"
               >
                 <KeyRound className="h-3 w-3 text-accent" />
                 {connectedAiProviders.length > 0
-                  ? `${connectedAiProviders.join(" + ")} Connected`
-                  : "Connect Generative AI"}
+                  ? `${connectedAiProviders.join(" + ")} connected`
+                  : "Connect an AI"}
               </button>
             </div>
-            <h1 className="mt-3 font-serif text-3xl leading-[1.06] tracking-tight sm:text-4xl">
-              From source material to{" "}
-              <span className="text-accent">approved LinkedIn schedule.</span>
+            <h1 className="mt-4 font-serif text-[clamp(40px,5.2vw,76px)] leading-[0.95]">
+              Write, review and publish <em>in one place.</em>
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-muted">
-              Upload real PDFs, DOCX docs, screenshots, audio notes, or web
-              URLs. Synthesize with your Gemini, OpenAI, Claude, or OpenRouter
-              API key—or the offline grounded engine—verify every claim, and
-              publish via LinkedIn&apos;s official API.
+            <p className="mt-4 max-w-2xl text-base leading-relaxed">
+              Start with a topic and your take, and add files, links or notes if
+              you have them. Draft with your own AI key or the built-in writer,
+              check every line, then post now or schedule it.
             </p>
           </div>
 
           {/* LinkedIn Official Sign-in Card */}
           <div className="card-elevated p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <svg
                   viewBox="0 0 24 24"
@@ -821,7 +824,7 @@ export function StudioClient({
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
                     linkedin.connected
                       ? "bg-ok/10 text-ok"
                       : "border border-line bg-background text-muted"
@@ -829,8 +832,8 @@ export function StudioClient({
                 >
                   {linkedin.connected
                     ? linkedin.mode === "linkedin-api"
-                      ? "✓ Official OAuth Connected"
-                      : "✓ Official API Sandbox"
+                      ? "✓ Connected"
+                      : "✓ Sandbox"
                     : "Not connected"}
                 </span>
                 <button
@@ -839,22 +842,23 @@ export function StudioClient({
                     setConnectionsTab("linkedin");
                     setConnectionsOpen(true);
                   }}
-                  className="cursor-pointer rounded-lg border border-line bg-background px-2.5 py-1 text-[11px] font-medium hover:border-foreground/30"
+                  className="cursor-pointer rounded-lg border border-line bg-background px-2.5 py-1 text-[12px] font-medium hover:border-foreground/30"
                 >
                   Configure
                 </button>
               </div>
             </div>
 
-            <p className="mt-1.5 text-[11px] text-muted line-through decoration-danger">
-              Cookie scraping · Auto-DMs · Comment bots
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Posts go out through LinkedIn&apos;s official API, and only after
+              you approve them. The sandbox lets you try it without posting.
             </p>
 
             {linkedin.connected ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <div>
                   <p className="text-xs font-semibold">{linkedin.name}</p>
-                  <p className="text-[11px] text-muted">{linkedin.headline}</p>
+                  <p className="text-[12px] text-muted">{linkedin.headline}</p>
                 </div>
                 <button
                   type="button"
@@ -887,12 +891,13 @@ export function StudioClient({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <input
                         type="text"
                         value={sandboxName}
                         onChange={(e) => setSandboxName(e.target.value)}
                         placeholder="Your name"
+                        aria-label="Your name"
                         className="rounded-lg border border-line bg-background px-2.5 py-1.5 text-xs outline-none focus:border-accent"
                       />
                       <input
@@ -900,6 +905,7 @@ export function StudioClient({
                         value={sandboxHeadline}
                         onChange={(e) => setSandboxHeadline(e.target.value)}
                         placeholder="Headline"
+                        aria-label="Your headline"
                         className="rounded-lg border border-line bg-background px-2.5 py-1.5 text-xs outline-none focus:border-accent"
                       />
                     </div>
@@ -912,7 +918,7 @@ export function StudioClient({
                       >
                         {connectingLinkedIn
                           ? "Connecting…"
-                          : "Connect LinkedIn (Sandbox)"}
+                          : "Try the sandbox"}
                       </button>
                       <button
                         type="button"
@@ -922,7 +928,7 @@ export function StudioClient({
                         }}
                         className="cursor-pointer rounded-lg border border-link/40 bg-accent-soft px-3 py-2 text-xs font-semibold text-link"
                       >
-                        Use Live OAuth / Token
+                        Connect my LinkedIn
                       </button>
                     </div>
                   </div>
@@ -968,7 +974,7 @@ export function StudioClient({
       </div>
 
       {/* Step 1: Take + Real Files & Sources + Voice */}
-      <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="card-elevated min-w-0 space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
             <div>
@@ -1016,14 +1022,14 @@ export function StudioClient({
               <div className="flex items-center justify-between gap-2">
                 <p className="field-label">Voice, context &amp; writing identity</p>
                 {voiceSyncState !== "idle" && (
-                  <span className="font-mono text-[10px] text-muted">
+                  <span className="font-mono text-[12px] text-muted">
                     {voiceSyncState === "saving" ? "Auto-saving…" : "✓ Saved"}
                   </span>
                 )}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-muted">
+                  <label className="mb-1 block text-[12px] font-medium text-muted">
                     Role, Experience &amp; Context
                   </label>
                   <textarea
@@ -1041,7 +1047,7 @@ export function StudioClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-muted">
+                  <label className="mb-1 block text-[12px] font-medium text-muted">
                     Target Buyers &amp; Audience Context
                   </label>
                   <textarea
@@ -1060,7 +1066,7 @@ export function StudioClient({
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-muted">
+                <label className="mb-1 block text-[12px] font-medium text-muted">
                   Editorial &amp; Tone Rules (one rule per line)
                 </label>
                 <textarea
@@ -1078,7 +1084,7 @@ export function StudioClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-muted">
+                <label className="mb-1 block text-[12px] font-medium text-muted">
                   Past Posts &amp; Writing Samples
                 </label>
                 <textarea
@@ -1178,7 +1184,7 @@ export function StudioClient({
                       : llmProvider === "anthropic"
                         ? `Using Claude (${settings.anthropicModel})`
                         : llmProvider === "grounded-synthesizer"
-                          ? "Connect Generative AI →"
+                          ? "Connect an AI →"
                           : `Using ${llmProvider}`}
               </button>
             </span>
@@ -1194,7 +1200,7 @@ export function StudioClient({
                 <Sparkles className="h-4 w-4" />
               )}
               {generating
-                ? "Synthesizing grounded drafts…"
+                ? "Writing your drafts…"
                 : "Generate Post, Carousel & Infographic"}
             </button>
           </div>
@@ -1269,7 +1275,7 @@ export function StudioClient({
               <p className="mt-2 text-xs font-semibold text-foreground">
                 Drop PDF, DOCX, TXT, MD, CSV, JSON, Image, or Audio files here
               </p>
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-[12px] text-muted">
                 PDF/DOCX/CSV parsed locally; screenshots, scanned PDFs, and
                 audio transcribed via Gemini Multimodal.
               </p>
@@ -1364,7 +1370,7 @@ export function StudioClient({
                 <Plus className="h-3.5 w-3.5" /> Add Source Note
               </button>
               {noteContent.trim().length > 0 && noteContent.trim().length < 20 && (
-                <p className="text-[11px] text-muted">
+                <p className="text-[12px] text-muted">
                   Add at least 20 characters ({noteContent.trim().length} so far).
                 </p>
               )}
@@ -1412,11 +1418,11 @@ export function StudioClient({
                               </span>{" "}
                               {src.title}
                             </p>
-                            <span className="rounded-full bg-surface px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted border border-line">
+                            <span className="rounded-full bg-surface px-1.5 py-0.5 font-mono text-[12px] uppercase text-muted border border-line">
                               {src.extractionMethod || src.kind}
                             </span>
                           </div>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">
+                          <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">
                             {src.keyFacts[0] || src.content}
                           </p>
                         </div>
@@ -1448,9 +1454,9 @@ export function StudioClient({
                     </div>
 
                     {expanded && (
-                      <div className="mt-2 border-t border-line pt-2 text-[11px] text-muted space-y-1.5">
+                      <div className="mt-2 border-t border-line pt-2 text-[12px] text-muted space-y-1.5">
                         {src.fileName && (
-                          <p className="font-mono text-[10px]">
+                          <p className="font-mono text-[12px]">
                             File: {src.fileName} (
                             {Math.max(
                               1,
@@ -1459,7 +1465,7 @@ export function StudioClient({
                             KB)
                           </p>
                         )}
-                        <p className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface p-2 text-[11px] leading-relaxed text-foreground">
+                        <p className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface p-2 text-[12px] leading-relaxed text-foreground">
                           {src.content}
                         </p>
                       </div>
@@ -1481,7 +1487,7 @@ export function StudioClient({
                 Review &amp; Grounding
               </h2>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
                   activeDraft.status === "approved" ||
                   activeDraft.status === "scheduled" ||
                   activeDraft.status === "published"
@@ -1497,11 +1503,11 @@ export function StudioClient({
                       ? "✓ Approved"
                       : "Waiting for your approval"}
               </span>
-              <span className="rounded-full border border-line bg-background px-2 py-0.5 font-mono text-[10px] text-muted">
-                {activeDraft.generationEngine}
+              <span className="rounded-full border border-line bg-background px-2 py-0.5 font-mono text-[12px] text-muted">
+                {activeDraft.generationEngine === "grounded-synthesizer" ? "built-in writer" : activeDraft.generationEngine}
               </span>
               {savingDraft && (
-                <span className="text-[11px] text-muted">Saving…</span>
+                <span className="text-[12px] text-muted">Saving…</span>
               )}
             </div>
 
@@ -1542,7 +1548,14 @@ export function StudioClient({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+          {/* The visual editors need the room, so the inspector goes below them. */}
+          <div
+            className={`mt-5 grid grid-cols-1 gap-6 ${
+              editorTab === "post" || editorTab === "preview"
+                ? "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+                : ""
+            }`}
+          >
             <div>
               {editorTab === "post" && (
                 <div className="space-y-3">
@@ -1553,7 +1566,7 @@ export function StudioClient({
                     </span>
                     <div className="flex items-center gap-3">
                       {activeDraft.sources.length > 0 && (
-                        <label className="flex cursor-pointer items-center gap-1.5 font-medium text-foreground">
+                        <label className="min-h-8 flex cursor-pointer items-center gap-1.5 font-medium text-foreground">
                           <input
                             type="checkbox"
                             checked={Boolean(activeDraft.includeSourcesFooter)}
@@ -1576,6 +1589,7 @@ export function StudioClient({
                   </div>
                   <textarea
                     rows={15}
+                    aria-label="LinkedIn post text"
                     value={activeDraft.postText}
                     onChange={(e) =>
                       queueDebouncedPatch(activeDraft.id, {

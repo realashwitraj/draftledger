@@ -29,18 +29,18 @@ export function LinkedInFeedPreview({
 
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-line bg-background p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-accent">
             {initials}
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight">{authorName}</p>
             <p className="text-xs text-muted">{authorHeadline}</p>
-            <p className="text-[11px] text-muted">Just now · Official API</p>
+            <p className="text-[12px] text-muted">Just now · Official API</p>
           </div>
         </div>
-        <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] text-muted">
+        <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[12px] text-muted">
           {draft.postText.length} / 3,000 chars
         </span>
       </div>
@@ -60,7 +60,7 @@ export function LinkedInFeedPreview({
 
       {draft.preferredFormat === "carousel" && draft.carouselSlides[0] && (
         <div className="mt-4 rounded-xl border border-line bg-surface p-4">
-          <p className="font-mono text-[11px] font-medium text-accent">
+          <p className="font-mono text-[12px] font-medium text-accent">
             Attached Document Carousel · {draft.carouselSlides.length} slides
           </p>
           <p className="mt-1 font-serif text-lg leading-snug">
@@ -74,7 +74,7 @@ export function LinkedInFeedPreview({
 
       {draft.preferredFormat === "infographic" && (
         <div className="mt-4 rounded-xl border border-line bg-surface p-4">
-          <p className="font-mono text-[11px] font-medium text-accent">
+          <p className="font-mono text-[12px] font-medium text-accent">
             Attached Infographic · PNG
           </p>
           <p className="mt-1 font-serif text-lg leading-snug">
@@ -86,7 +86,7 @@ export function LinkedInFeedPreview({
 
       <div className="mt-4 flex items-center justify-between border-t border-line pt-2.5 text-xs text-muted">
         <span>Like · Comment · Repost · Send</span>
-        <span className="font-mono text-[10px]">
+        <span className="font-mono text-[12px]">
           {draft.status === "published"
             ? `✓ Published (${draft.publishedPostUrn})`
             : draft.status === "scheduled"

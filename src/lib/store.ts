@@ -23,6 +23,7 @@ const DB_PATH = path.join(DATA_DIR, "draftledger.json");
 const WORKSPACE_COOKIE = "dl_ws";
 export const usesHostedStore = hasUpstashRedis();
 const SCHEDULED_SET = "dl:scheduled";
+const WAITLIST = "dl:waitlist";
 const workspaceScope = new AsyncLocalStorage<string>();
 
 /** Runs fn against one workspace; used by the cron sweep, which has no visitor cookie. */
@@ -397,6 +398,19 @@ export async function claimPublish(
   if (active.has(key)) return null;
   active.add(key);
   return async () => void active.delete(key);
+}
+
+/** Saves a release-notes sign-up. Hosted, all of them go to one list the site's owner can open, not to the visitor's own workspace. */
+export async function addToWaitlist(email: string, source: string): Promise<void> {
+  const entry = { id: makeId("wl"), email, source, createdAt: new Date().toISOString() };
+  if (usesHostedStore) {
+    // shortcut: full at 10,000 addresses, so a script cannot fill the store; raise it when the list gets close
+    if ((await getRedis().hlen(WAITLIST)) < 10_000) await getRedis().hsetnx(WAITLIST, email, entry);
+    return;
+  }
+  await mutateDb((state) => {
+    if (!state.waitlist.some((e) => e.email === email)) state.waitlist.push(entry);
+  });
 }
 
 export function makeId(prefix: string): string {
