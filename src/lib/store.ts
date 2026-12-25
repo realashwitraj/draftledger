@@ -382,14 +382,20 @@ export async function joinUpload(
   return new Uint8Array(Buffer.concat(saved));
 }
 
-/** Reserves a draft for one publisher at a time; null means someone else is already posting it. */
+/**
+ * Reserves a draft for one publisher at a time; null means it is being posted, or already was.
+ * The claim is kept once the post is sent, because "published" can fail to save, or be undone by
+ * an edit saved at the same moment (last write wins, above), and it would then go out twice.
+ */
 export async function claimPublish(
   draftId: string
-): Promise<(() => Promise<void>) | null> {
+): Promise<((sent: boolean) => Promise<void>) | null> {
   const key = `dl:publishing:${await currentWorkspaceId()}:${draftId}`;
   if (usesHostedStore) {
     const claimed = await getRedis().set(key, 1, { nx: true, ex: 120 });
-    return claimed ? async () => void (await getRedis().del(key)) : null;
+    if (!claimed) return null;
+    return async (sent) =>
+      void (await (sent ? getRedis().persist(key) : getRedis().del(key)));
   }
   const g = globalThis as typeof globalThis & {
     __draftledgerPublishing?: Set<string>;
@@ -397,7 +403,7 @@ export async function claimPublish(
   const active = (g.__draftledgerPublishing ??= new Set());
   if (active.has(key)) return null;
   active.add(key);
-  return async () => void active.delete(key);
+  return async (sent) => void (sent || active.delete(key));
 }
 
 /** Saves a release-notes sign-up. Hosted, all of them go to one list the site's owner can open, not to the visitor's own workspace. */

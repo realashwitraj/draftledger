@@ -21,6 +21,7 @@ import {
 import { PERSONAS, PERSONA_LIST } from "@/lib/personas";
 import { normalizeHttpUrl, readApiJson } from "@/lib/http-json";
 import type {
+  AutoSend,
   ContentDraft,
   FormatTab,
   LinkedInConnection,
@@ -88,6 +89,7 @@ interface BootstrapResponse {
   capabilities: {
     liveLinkedInConfigured: boolean;
     llmProvider: string;
+    autoSend: AutoSend;
   };
 }
 
@@ -129,6 +131,7 @@ export function StudioClient({
     liveLinkedInConfigured: false,
   });
   const [llmProvider, setLlmProvider] = useState("grounded-synthesizer");
+  const [autoSend, setAutoSend] = useState<AutoSend>("queue");
   const [voiceProfile, setVoiceProfile] = useState<VoiceProfile>({
     persona: initialPersona || "founders",
     roleTitle: "Founder & B2B Consultant",
@@ -254,6 +257,7 @@ export function StudioClient({
       }
       if (data.settings) setSettings(data.settings);
       setLlmProvider(data.capabilities.llmProvider);
+      setAutoSend(data.capabilities.autoSend);
 
       if (!hydratedRef.current) {
         hydratedRef.current = true;
@@ -1656,6 +1660,7 @@ export function StudioClient({
         drafts={drafts}
         activeDraftId={activeDraftId}
         linkedin={linkedin}
+        autoSend={autoSend}
         onSelectDraft={(id) => {
           openDraft(drafts.find((d) => d.id === id));
           editorRef.current?.scrollIntoView({ block: "start" });

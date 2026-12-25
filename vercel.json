@@ -1,4 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/publish", "schedule": "0 8 * * *" }]
+  "crons": [{ "path": "/api/cron/publish", "schedule": "0 8 * * *" }],
+  "functions": {
+    "src/app/api/cron/due/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "due-posts",
+          "retryAfterSeconds": 900,
+          "maxDeliveries": 5
+        }
+      ]
+    }
+  }
 }

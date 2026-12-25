@@ -24,7 +24,7 @@ Start with a topic, an opinion, a link, a file or a voice note. DraftLedger writ
 - **Official LinkedIn Sign-In, Approval Gate & Weekly Queue:**
   - Supports LinkedIn Official OAuth 2.0 (`openid profile email w_member_social`) and `POST https://api.linkedin.com/rest/posts`, plus a built-in **Official Sign-in Sandbox** for instant local testing.
   - Explicit human approval gate: editing approved copy automatically returns the draft to `"Waiting for your approval"`.
-  - Weekly schedule queue with quick weekday slots and automatic sweeping via `/api/cron/publish`.
+  - Weekly schedule queue with quick weekday slots. Posts go out at the time you picked, with the Studio open or closed.
 
 ---
 
@@ -86,7 +86,9 @@ cp .env.example .env.local
 
 If you set `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` on Vercel, visitors can sign in through your app instead. Add the same redirect URL to it. Without LinkedIn, posts can still be written, edited and downloaded. DraftLedger just tells the visitor it cannot publish them.
 
-**Scheduled posts.** Vercel Cron calls `/api/cron/publish`, which publishes due posts for every workspace. The Hobby plan allows one run a day (`vercel.json` runs it at 08:00 UTC). Due posts are also published whenever their owner opens the Studio or presses **Run due posts now**. On Pro you can change the schedule to e.g. `*/15 * * * *`.
+**Scheduled posts.** When you schedule a post, DraftLedger asks [Vercel Queues](https://vercel.com/docs/queues) to wake it at that moment, so the post goes out on time with the Studio closed. This works on the free Hobby plan and needs no setup. If LinkedIn refuses a post, DraftLedger tries again every 15 minutes, five tries in all, and shows the reason in the queue. Vercel Cron also calls `/api/cron/publish` once a day (08:00 UTC, set in `vercel.json`). That run sends anything that was missed, and sets the wake-up for posts more than six days ahead.
+
+**Scheduled posts without Vercel.** With the local JSON file, DraftLedger checks for due posts every 10 seconds while it is running. With Redis, have your own scheduler call `/api/cron/publish` every minute with the header `Authorization: Bearer <CRON_SECRET>`. Otherwise posts only go out while the Studio is open.
 
 **Limits on Vercel.** Files up to 15 MB are sent in small parts, so Vercel's 4.5 MB request limit does not get in the way.
 

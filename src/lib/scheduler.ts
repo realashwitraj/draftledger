@@ -6,7 +6,7 @@ import {
   usesHostedStore,
 } from "./store";
 import { evaluateGrounding } from "./generator";
-import type { ContentDraft } from "./types";
+import type { AutoSend, ContentDraft } from "./types";
 import { publishToLinkedIn, type PublishMediaAttachment } from "./linkedin";
 import { buildCarouselPdfBytes } from "./carousel-pdf";
 import { buildInfographicPdfBytes } from "./infographic-pdf";
@@ -22,9 +22,16 @@ export interface SweepResult {
   errors: Array<{ draftId: string; error: string }>;
 }
 
+// Vercel freezes the app between requests, so there wake.ts does the timer's job. With Redis
+// elsewhere, something has to call /api/cron/publish (see the README).
+export const autoSend: AutoSend = process.env.VERCEL
+  ? "queue"
+  : usesHostedStore
+    ? "off"
+    : "timer";
+
 export function ensureSchedulerRunning(): void {
-  // Serverless instances freeze between requests; hosted mode relies on Vercel Cron instead.
-  if (usesHostedStore || typeof setInterval !== "function") return;
+  if (autoSend !== "timer" || typeof setInterval !== "function") return;
   if (g.__draftledgerSchedulerTimer) return;
 
   const timer = setInterval(() => {
@@ -107,6 +114,7 @@ export async function publishDraft(
 ): Promise<ContentDraft | null> {
   const release = await claimPublish(id);
   if (!release) return null;
+  let sent = false;
   try {
     // Read inside the claim: the caller's copy may predate another publish.
     const db = await readDb();
@@ -127,6 +135,7 @@ export async function publishDraft(
         options.infographicPng ?? draft.scheduledInfographicPng
       )
     );
+    sent = true;
 
     const now = new Date().toISOString();
     const published: ContentDraft = {
@@ -155,7 +164,7 @@ export async function publishDraft(
     });
     return published;
   } finally {
-    await release();
+    await release(sent);
   }
 }
 

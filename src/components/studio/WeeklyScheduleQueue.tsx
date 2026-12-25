@@ -12,8 +12,15 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import type { ContentDraft, LinkedInConnection } from "@/lib/types";
+import type { AutoSend, ContentDraft, LinkedInConnection } from "@/lib/types";
 import { renderInfographicSpecToPngBase64 } from "@/lib/infographic-client-png";
+
+const AUTO_SEND_NOTE: Record<AutoSend, string> = {
+  queue: "Your posts go out at the time you picked, even if you close this tab.",
+  timer:
+    "Your posts go out at the time you picked, even if you close this tab. Just keep your copy of DraftLedger running.",
+  off: "Keep this tab open: your posts go out at the time you picked only while it is. You can also press “Run due posts now” once a post is due.",
+};
 
 interface SlotParts {
   date: string; // YYYY-MM-DD in local browser time
@@ -145,6 +152,7 @@ export function WeeklyScheduleQueue({
   drafts,
   activeDraftId,
   linkedin,
+  autoSend,
   onSelectDraft,
   onDraftAction,
   onDeleteDraft,
@@ -154,6 +162,7 @@ export function WeeklyScheduleQueue({
   drafts: ContentDraft[];
   activeDraftId: string | null;
   linkedin: LinkedInConnection;
+  autoSend: AutoSend;
   onSelectDraft: (id: string) => void;
   onDraftAction: (
     id: string,
@@ -287,12 +296,8 @@ export function WeeklyScheduleQueue({
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-background/80 px-4 py-2.5 text-xs text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-link" />
           <span>
-            DraftLedger holds scheduled posts in this queue and publishes at your
-            exact scheduled time (LinkedIn&apos;s own &ldquo;Scheduled&rdquo; tab
-            on linkedin.com stays empty until publish time). Keep this Studio tab
-            open for automatic exact-minute publishing, or click{" "}
-            <strong className="text-foreground">Run due posts now</strong> once a
-            post is due.
+            {AUTO_SEND_NOTE[autoSend]} LinkedIn&apos;s own
+            &ldquo;Scheduled&rdquo; tab stays empty until then.
           </span>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readDb, sanitizeSettings } from "@/lib/store";
 import { isLiveLinkedInConfigured } from "@/lib/linkedin";
-import { sweepDueScheduledDrafts } from "@/lib/scheduler";
+import { autoSend, sweepDueScheduledDrafts } from "@/lib/scheduler";
 
 export async function GET() {
   try {
@@ -35,6 +35,7 @@ export async function GET() {
       capabilities: {
         liveLinkedInConfigured: isLiveLinkedInConfigured(db.settings),
         llmProvider: activeProvider,
+        autoSend,
       },
     });
   } catch (err) {

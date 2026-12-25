@@ -77,6 +77,9 @@ export interface InfographicSpec {
 
 export type DraftStatus = "draft" | "approved" | "scheduled" | "published";
 
+/** What sends a due post while the Studio is closed: Vercel's queue, our own timer, or nothing. */
+export type AutoSend = "queue" | "timer" | "off";
+
 export type FormatTab = "post" | "carousel" | "infographic";
 
 export type CarouselTheme = "paper" | "ink" | "accent" | "editorial";

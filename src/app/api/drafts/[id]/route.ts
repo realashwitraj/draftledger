@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { mutateDb, readDb } from "@/lib/store";
+import { currentWorkspaceId, mutateDb, readDb } from "@/lib/store";
 import { applySourcesFooter, evaluateGrounding } from "@/lib/generator";
 import { assertPostLength } from "@/lib/linkedin";
 import { ensureSchedulerRunning, publishDraft } from "@/lib/scheduler";
+import { wakeWhenDue } from "@/lib/wake";
 import type {
   CarouselSlide,
   CarouselTheme,
@@ -94,6 +95,14 @@ export async function PATCH(
         );
       }
       return NextResponse.json({ draft: withoutPng(published) });
+    }
+
+    // Before saving, so a post never looks scheduled when nothing will send it.
+    if (body.action === "schedule" || body.scheduledFor) {
+      await wakeWhenDue(
+        await currentWorkspaceId(),
+        body.scheduledFor ?? existingDraft.scheduledFor ?? ""
+      );
     }
 
     const updated = await mutateDb((state) => {
